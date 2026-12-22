@@ -41,8 +41,8 @@ window.EA = {
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !window.Native) { rollover(); ctl.refresh && ctl.refresh(); } });
 load(); theme(true); if (!ringing) sync();
-// Espera las letras para no mostrar la pantalla sin texto
-const letras = Promise.all(['700 1em Gabarito', '1em Atkinson'].map(f => document.fonts.load(f))).catch(() => {});
+// Espera las letras: evita la pantalla sin texto y que las fórmulas se midan con otra tipografía
+const letras = Promise.all(['700 1em Gabarito', '1em Atkinson', '1em KaTeX_Main', 'italic 1em KaTeX_Math', ...[1, 2, 3, 4].map(n => `1em KaTeX_Size${n}`)].map(f => document.fonts.load(f))).catch(() => {});
 Promise.race([letras, new Promise(r => setTimeout(r, 2500))]).then(() => { render(html`<${App}/>`, document.getElementById('app')); endFocus(); native.ready(); });
 // Avanza al día siguiente si la app se queda abierta a medianoche.
 setInterval(() => { if (!document.hidden && rollover()) { sync(); ctl.refresh && ctl.refresh(); } }, 60000);
