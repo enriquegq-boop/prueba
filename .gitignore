@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+dist/
+# Llave de firma: guárdala fuera del repositorio
+firma.properties
+*.keystore
+*.jks

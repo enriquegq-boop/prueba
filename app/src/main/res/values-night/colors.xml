@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#1D4A3C</color>
+    <color name="hoja">#18362D</color>
+    <color name="tinta">#F1F5EC</color>
+    <color name="tinta2">#BDCFC3</color>
+    <color name="linea">#28503F</color>
+    <color name="boli">#A9C9FF</color>
+    <color name="rojo">#FF9D9D</color>
+    <color name="verde">#94E3B4</color>
+</resources>
