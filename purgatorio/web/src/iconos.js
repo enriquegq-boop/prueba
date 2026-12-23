@@ -2,7 +2,7 @@ import { html } from 'htm/preact';
 const S = (d, v = 24) => html`<svg viewBox=${`0 0 ${v} ${v}`} aria-hidden="true">${d}</svg>`;
 const L = d => S(html`<path d=${d} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`);
 export const I = {
-  sobre: L('M4 6h16v12H4ZM4 7l8 7 8-7'), soplo: L('M3 9h10a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7'), celular: L('M8 3h8v18H8ZM11 18h2'), qr: L('M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2v2h-2ZM18 18h2v2h-2ZM19 14h1M14 19h1'), ayuda: L('M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01'), wifi: L('M3 9a13 13 0 0 1 18 0M6.500 12.500a8 8 0 0 1 11 0M10 16a3 3 0 0 1 4 0M12 19h.01'),
+  sobre: L('M4 6h16v12H4ZM4 7l8 7 8-7'), soplo: L('M3 9h10a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7'), celular: L('M4 4h9v16H4ZM7.500 17h2M16.500 9a4.500 4.500 0 0 1 0 6M19.500 6.500a8 8 0 0 1 0 11'), qr: L('M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2v2h-2ZM18 18h2v2h-2ZM19 14h1M14 19h1'), ayuda: L('M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01'), wifi: L('M3 9a13 13 0 0 1 18 0M6.500 12.500a8 8 0 0 1 11 0M10 16a3 3 0 0 1 4 0M12 19h.01'),
   atras: L('M15 5l-7 7 7 7'), menu: L('M4 7h16M4 12h16M4 17h16'), cerrar: L('M6 6l12 12M18 6L6 18'), mas: L('M12 5v14M5 12h14'), borrar: L('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'), voltear: L('M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5'),
   reloj: L('M12 8v5l3 2M9 2h6M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z'), compartir: L('M12 15V3M8 7l4-4 4 4M5 13v7h14v-7'), escudo: L('M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6l8-3Z'), otra: L('M7 3h10v18H7ZM12 9v6M9 12h6'), dado: L('M5 5h14v14H5ZM9 9h.01M15 15h.01M12 12h.01'), listo: L('M5 13l4 4L19 7'), deshacer: L('M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3'), editar: L('M4 20h4L19 9l-4-4L4 16v4Z'),
 };

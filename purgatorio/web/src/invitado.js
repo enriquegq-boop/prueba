@@ -24,7 +24,7 @@ async function conecta() {
   clearTimeout(reloj); const n = ++vez, viejo = ws; ws = null; viejo?.close(); if (U.fin || !g.codigo || !g.edad) return;
   // Un WebSocket no dice por qué falla: antes se pregunta si el código sirve
   let r = null; try { r = (await espera(fetch(`/sala?c=${g.codigo}`, { cache: 'no-store' }), 5000)).status; } catch { /* no hay camino */ } if (n !== vez) return;
-  if (r === 403) { g.codigo = ''; g.llave = null; guarda(); return pon({ s: null, mal: true }); } if (r !== 200) return reintenta();
+  if (r === 403) { g.codigo = ''; g.llave = null; guarda(); quitaMesa(); return pon({ s: null, mal: true }); } if (r !== 200) return reintenta();
   const w = ws = new WebSocket(`ws://${location.host}/ws?c=${g.codigo}`), abre = setTimeout(() => w.close(), 6000);
   w.onopen = () => { clearTimeout(abre); ult = Date.now(); if (w === ws) di({ t: 'hola', k: g.llave }); };
   w.onmessage = ev => { if (w !== ws) return; ult = Date.now(); clearTimeout(corte); corte = 0; if (U.lejos || U.fallos) pon({ lejos: false, fallos: 0 }); recibe(JSON.parse(ev.data)); };
@@ -70,21 +70,23 @@ function Limites() {
     <h3>Besos, contacto y coqueteo con</h3><${Pasos} nombre="Con quién" lista=${[{ n: 'm', nombre: 'Mujeres' }, { n: 'h', nombre: 'Hombres' }, { n: 't', nombre: 'Quien sea' }]} valor=${l.gusto} cambia=${v => pone({ gusto: v })}/>`;
 }
 const Gente = () => html`<div class="fichas">${U.s.gente.map(p => html`<span key=${p.id} class=${'fi' + (p.id === U.s.tu ? ' on' : '')}><${Moneda} p=${p}/>${p.nombre}${p.cel ? I.celular : ''}</span>`)}</div>`;
+/** Deja libre su lugar y vuelve a preguntar quién es. */
+const suelta = () => { di({ t: 'adios' }); g.llave = null; guarda(); };
 function Espera() {
   const s = U.s, yo = s.gente.find(p => p.id === s.tu), otras = s.gente.filter(p => p.id !== s.tu).map(p => p.figura);
-  return html`<${Hoja} titulo=${`Listo, ${yo.nombre}`} pie=${html`<p class="nota centro">El tablero sale aquí cuando empiece la partida. Deja esta página abierta.</p>`}><h3>Elige la figura de tu ficha</h3><div class="figuras">${FIGURAS.map((f, i) => html`<button aria-label=${f.nombre} aria-pressed=${U.yo?.figura === i} disabled=${otras.includes(i)} class=${U.yo?.figura === i ? 'on' : ''} onClick=${toca(() => { U.yo = { ...U.yo, figura: i }; di({ t: 'yo', p: { figura: i } }); pinta(); })}><${Peon} c=${{ color: yo.color, figura: i }} g/></button>`)}</div><h3>Tus límites</h3><${Limites}/><h3>En la mesa</h3><${Gente}/><//>`;
+  return html`<${Hoja} titulo=${`Listo, ${yo.nombre}`} atras=${suelta} pie=${html`<p class="nota centro">El tablero sale aquí cuando empiece la partida. Deja esta página abierta.</p>`}><h3>Elige la figura de tu ficha</h3><div class="figuras">${FIGURAS.map((f, i) => html`<button aria-label=${f.nombre} aria-pressed=${U.yo?.figura === i} disabled=${otras.includes(i)} class=${U.yo?.figura === i ? 'on' : ''} onClick=${toca(() => { U.yo = { ...U.yo, figura: i }; di({ t: 'yo', p: { figura: i } }); pinta(); })}><${Peon} c=${{ color: yo.color, figura: i }} g/></button>`)}</div><h3>Tus límites</h3><${Limites}/><h3>En la mesa</h3><${Gente}/><//>`;
 }
 const Otro = () => html`<${Hoja} baja titulo="Ahora se juega allá"><p class="deseo">Están en ${MODOS.find(m => m.id === U.s.juego)?.nombre || 'otro juego'}, en el celular que creó la partida.</p><p class="nota">Cuando vuelvan al parqués sigues aquí. Deja esta página abierta.</p><${Gente}/><//>`;
 const Juego = () => html`<${Parques} m=${U.mesa} menu=${() => pon({ hoja: 'menu' })} sobre=${() => pon({ hoja: 'mision' })}/>`;
-const cierra = () => pon({ hoja: null }), Encima = ({ titulo, children, pie }) => html`<div class="velo" onClick=${ev => ev.target === ev.currentTarget && cierra()}><section class="hoja menu"><header><h2>${titulo}</h2><${Redondo} icono="cerrar" nombre="Cerrar" onClick=${cierra}/></header><div class="cuerpo">${children}</div><footer>${pie}</footer></section></div>`;
+const cierra = () => pon({ hoja: null }), Encima = ({ titulo, children, pie, corta }) => html`<div class="velo" onClick=${ev => ev.target === ev.currentTarget && cierra()}><section class=${'hoja menu' + (corta ? ' corta' : '')}><header><h2>${titulo}</h2><${Redondo} icono="cerrar" nombre="Cerrar" onClick=${cierra}/></header><div class="cuerpo">${children}</div><footer>${pie}</footer></section></div>`;
 function Menu() {
-  const m = U.mesa; return html`<${Encima} titulo="La noche" pie=${html`<${Boton} tipo="hueco" onClick=${() => { di({ t: 'adios' }); g.llave = null; guarda(); cierra(); }}>Dejar de jugar en este celular<//>`}><${Vigor} v=${m.v}/><h3>La carrera</h3><${Tabla} m=${m}/><h3>Tus límites</h3><${Limites}/><h3>Qué hace cada casilla</h3><${Leyenda} m=${m}/><${Interruptor} id="m-so" si=${g.sonido} cambia=${v => { g.sonido = SON.sonido = v; guarda(); pinta(); }}>Sonido<//><//>`;
+  const m = U.mesa; return html`<${Encima} titulo="La noche" pie=${html`<${Boton} tipo="hueco" onClick=${() => { suelta(); cierra(); }}>Dejar de jugar en este celular<//>`}><${Vigor} v=${m.v}/><h3>La carrera</h3><${Tabla} m=${m}/><h3>Tus límites</h3><${Limites}/><h3>Qué hace cada casilla</h3><${Leyenda} m=${m}/><${Interruptor} id="m-so" si=${g.sonido} cambia=${v => { g.sonido = SON.sonido = v; guarda(); pinta(); }}>Sonido<//><//>`;
 }
 function App() {
   const [, s] = useState(0); pinta = () => s(n => n + 1); const m = U.mesa, S = U.s; document.documentElement.dataset.reino = m ? m.vista === 'carta' ? esc.reino : 'infierno' : S ? S.tu ? 'cielo' : 'tierra' : 'infierno';
   const P = !g.edad ? Puerta : U.fin ? Fin : !g.codigo ? Codigo : m ? Juego : !S ? Buscando : !S.tu ? U.nuevo || !S.gente.some(p => !p.cel) ? Nuevo : Quien : S.fase === 'otro' ? Otro : Espera;
-  return html`<${P}/>${m && U.hoja === 'menu' && html`<${Menu}/>`}${m && U.hoja === 'mision' && html`<${Mision} m=${m} cierra=${cierra}/>`}${m && U.hoja === 'limites' && html`<${Encima} titulo="Tus límites" pie=${html`<${Boton} onClick=${cierra}>A jugar<//>`}><${Limites}/><//>`}
-    ${U.lejos && S && html`<div class="velo corte"><div class="panel"><div class="busca"/><h2>Se cortó la señal</h2>${U.fallos > 3 ? html`<${Pistas}/>` : html`<p class="nota centro">Volviendo a la partida. Tu lugar sigue guardado.</p>`}</div></div>`}${U.aviso && html`<div class="aviso" role="status">${U.aviso}</div>`}`;
+  return html`<${P}/>${m && U.hoja === 'menu' && html`<${Menu}/>`}${m && U.hoja === 'mision' && html`<${Mision} m=${m} cierra=${cierra}/>`}${m && U.hoja === 'limites' && html`<${Encima} corta titulo="Tus límites" pie=${html`<${Boton} onClick=${cierra}>A jugar<//>`}><${Limites}/><//>`}
+    ${U.lejos && (S || m) && html`<div class="velo corte"><div class="panel"><div class="busca"/><h2>Se cortó la señal</h2>${U.fallos > 3 ? html`<${Pistas}/>` : html`<p class="nota centro">Volviendo a la partida. Tu lugar sigue guardado.</p>`}</div></div>`}${U.aviso && html`<div class="aviso" role="status">${U.aviso}</div>`}`;
 }
 
 // ───── Arranque

@@ -37,3 +37,8 @@ test('misiones: cada quien ve solo la suya', () => {
 test('quitar a alguien lo saca de su celular; salir lo deja en la mesa', () => {
   const { e, s, di, ult, entra } = monta(4); entra(1, 'p1'); entra(2, 'p2'); s.jugada({ k: 'quitar', id: 'p1' }); assert.equal(ult(1).t, 'fuera'); assert.equal(s.con.get(1).id, null); di(1, { t: 'a', a: { k: 'tirar' } }); assert.equal(ult(1).t, 'sala'); di(2, { t: 'adios' }); assert.equal(ult(2).t, 'sala'); assert.ok(J.persona(e, 'p2')); assert.deepEqual(e.partida.tab.cel, []); assert.equal(Object.keys(e.sala.llaves).includes(ult(2).k), false); s.termina();
 });
+
+test('quien se equivocó de nombre puede volver a elegir', () => {
+  const { e, s, di, ult } = monta(2, false); s.abre(1); di(1, { t: 'nuevo', p: { nombre: 'Nal', sexo: 'm' } }); assert.equal(e.jugadores.length, 3); di(1, { t: 'adios' }); assert.equal(e.jugadores.length, 2, 'el nombre mal escrito no queda en la lista'); assert.equal(ult(1).tu, null); di(1, { t: 'hola', k: 'x' });
+  di(1, { t: 'soy', id: 'p0' }); assert.equal(ult(1).tu, 'p0'); di(1, { t: 'adios' }); assert.equal(e.jugadores.length, 2, 'a quien ya estaba no se le borra'); assert.ok(!ult(1).gente.some(p => p.cel)); assert.deepEqual(e.sala.llaves, {}); s.termina();
+});

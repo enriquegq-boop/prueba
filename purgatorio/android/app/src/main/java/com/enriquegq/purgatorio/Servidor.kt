@@ -28,7 +28,7 @@ import kotlin.concurrent.thread
 class Servidor(private val leer: (String) -> InputStream, private val oye: Oyente, private val tope: Int = 8192, private val ritmo: Double = 20.0) {
     interface Oyente { fun abre(id: Int); fun texto(id: Int, t: String); fun cierra(id: Int) }
 
-    private var puerta: ServerSocket? = null
+    @Volatile private var puerta: ServerSocket? = null
     @Volatile private var codigo = ""
     private val enlaces = ConcurrentHashMap<Int, Enlace>()
     private val serie = AtomicInteger()
@@ -36,6 +36,7 @@ class Servidor(private val leer: (String) -> InputStream, private val oye: Oyent
     private val listos = ConcurrentHashMap<String, ByteArray>()
     private val fallos = ConcurrentHashMap<InetAddress, LongArray>()
 
+    val abierta get() = puerta != null
     /** Abre la sala con ese código y devuelve el puerto, o 0 si no se pudo. Si ya estaba abierta, suelta a todos: vuelven solos. */
     @Synchronized fun abre(c: String, desde: Int = PUERTO): Int {
         codigo = c; fallos.clear(); enlaces.values.forEach { it.cuelga() }
@@ -94,7 +95,8 @@ class Servidor(private val leer: (String) -> InputStream, private val oye: Oyent
     private fun pedido(ent: InputStream): Pedido? {
         val fin = System.nanoTime() + 10_000_000_000; val b = ByteArrayOutputStream(1024)
         while (true) {
-            val x = ent.read(); if (x < 0 || b.size() > 16_384 || System.nanoTime() > fin) return null; b.write(x)
+            // Lo que no empieza como GET se corta ya: así el navegador que prueba https primero pasa enseguida a http
+            val x = ent.read(); if (x < 0 || b.size() > 16_384 || System.nanoTime() > fin || b.size() == 0 && x != 'G'.code) return null; b.write(x)
             if (x == 10) { val a = b.toByteArray(); val n = a.size; if (n > 3 && a[n - 2] == 13.toByte() && a[n - 3] == 10.toByte()) break }
         }
         val l = b.toString("ISO-8859-1").split("\r\n"); val (metodo, camino) = l[0].split(' ').takeIf { it.size == 3 } ?: return null; if (metodo != "GET" || camino.length > 200) return null
@@ -133,14 +135,16 @@ class Servidor(private val leer: (String) -> InputStream, private val oye: Oyent
         const val PUERTO = 8666; private val VACIO = ByteArray(0)
         private val DIRECCION = Regex("""(\d{1,3}(\.\d{1,3}){3}|localhost)(:\d{1,5})?"""); private val PUBLICO = Regex("""invitado\.(html|js)|estilo\.css|LICENCIAS\.txt|fuentes/[a-z0-9-]+\.woff2""")
         private val TIPOS = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css", "txt" to "text/plain", "woff2" to "font/woff2")
-        private val AJENAS = Regex("^(rmnet|ccmni|pdp|tun|ppp|dummy|p2p|v4-|clat|ipsec)")
+        private val DATOS = Regex("^(rmnet|r_rmnet|ccmni|cc\\dmni|ccemni|seth|sipa|umts|wwan|pdp|tun|ppp|dummy|p2p|v4-|clat|ipsec)"); private val WIFI = Regex("^(wlan|swlan|ap|softap|wl|wifi|eth|br)")
         private fun cerrar(c: Socket) { try { c.close() } catch (_: IOException) { } }
         private fun local(d: InetAddress) = d.isSiteLocalAddress || d.isLoopbackAddress || d.isLinkLocalAddress
         private fun marco(op: Int, d: ByteArray) = ByteArrayOutputStream(d.size + 10).apply { write(128 or op); when { d.size < 126 -> write(d.size); d.size < 65536 -> { write(126); write(d.size shr 8); write(d.size) }; else -> { write(127); repeat(4) { write(0) }; for (k in 24 downTo 0 step 8) write(d.size shr k) } }; write(d) }.toByteArray()
 
         /** Direcciones de este celular donde otros lo pueden alcanzar: por WiFi («wifi») o por su propia zona WiFi («zona»). */
         fun redes(): List<Pair<String, String>> = try {
-            NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback && !it.isPointToPoint && !AJENAS.containsMatchIn(it.name) }
+            val l = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().filter { it.isUp && !it.isLoopback && !it.isPointToPoint && !DATOS.containsMatchIn(it.name) }
+            // Cada fabricante le pone su nombre a la zona WiFi: las que no se reconocen solo se ofrecen si no hay otra
+            l.filter { WIFI.containsMatchIn(it.name) && it.inetAddresses.toList().any { d -> d is Inet4Address } }.ifEmpty { l }
                 .flatMap { n -> n.inetAddresses.toList().filter { it is Inet4Address && it.isSiteLocalAddress }.map { it.hostAddress.orEmpty() to if (Regex("^(wlan0|eth)").containsMatchIn(n.name)) "wifi" else "zona" } }.sortedBy { it.second }
         } catch (_: IOException) { emptyList() }
     }

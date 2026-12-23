@@ -21,7 +21,7 @@ export class Sala {
   get codigo() { return this.e().sala.codigo; }
   /** Personas con su celular conectado, o que se acaban de caer y pueden volver. */
   presentes() { const ids = this.e().jugadores.map(p => p.id); return [...new Set([...[...this.con.values()].map(x => x.id), ...this.faltan.keys()])].filter(i => i && ids.includes(i)); }
-  fase() { const P = this.e().partida; return !P ? 'espera' : P.modo === 'parques' && P.tab && this.enMesa() ? 'juego' : 'otro'; }
+  fase() { const P = this.e().partida; return P && P.modo !== 'parques' ? 'otro' : P?.tab && this.enMesa() ? 'juego' : 'espera'; }
 
   abre(c) { this.con.set(c, { id: null, llave: null, ritmo: 0, t: Date.now() }); }
   cierra(c) {
@@ -43,13 +43,13 @@ export class Sala {
     if (m.t === 'soy') { if (x.id || !J.persona(e, m.id) || this.presentes().includes(m.id)) return this.saluda(c); return this.sienta(c, m.id, llaveNueva()); }
     if (m.t === 'nuevo') {
       if (x.id) return; const p = persona(e, m.p && typeof m.p === 'object' ? m.p : {}); if (!p) return this.di(c, { t: 'no', x: e.jugadores.length >= LIMITE ? 'Ya son 16, no cabe nadie más' : 'Escribe tu nombre' });
-      if (e.partida?.tab && this.fase() === 'juego') { if (!this.jugada({ k: 'entra', p })) return; } else e.jugadores.push(p); this.cambio(); return this.sienta(c, p.id, llaveNueva());
+      if (e.partida?.tab && this.fase() === 'juego') { if (!this.jugada({ k: 'entra', p })) return; } else e.jugadores.push(p); this.cambio(); x.creo = p.id; return this.sienta(c, p.id, llaveNueva());
     }
     if (!x.id || !J.persona(e, x.id)) return this.saluda(c);
     if (m.t === 'a') { const a = m.a; if (this.fase() !== 'juego' || !a || typeof a !== 'object' || !PUEDE.includes(a.k) || !this.jugada(a.k === 'mision' ? { ...a, id: x.id } : a, x.id)) this.saluda(c); return; }
     if (m.t === 'r') { if (Number.isInteger(m.cara) && m.cara >= 0 && m.cara < 6) this.cara(m.cara, x.id); return; }
     if (m.t === 'yo') { const p = J.persona(e, x.id), q = m.p; if (!q || typeof q !== 'object') return; if ('hmx'.includes(q.sexo) && q.sexo) p.sexo = q.sexo; if (['h', 'm', 't', null].includes(q.gusto)) p.gusto = q.gusto; for (const k of ['bebe', 'contacto']) if (typeof q[k] === 'boolean') p[k] = q[k]; if (Number.isInteger(q.figura) && q.figura >= 0 && q.figura < 8) p.figura = q.figura; this.cambio(); return this.saluda(c); }
-    if (m.t === 'adios') { delete S.llaves[x.llave]; const id = x.id; x.id = x.llave = null; this.avisar(`${J.persona(e, id).nombre} soltó su celular`); this.pasaLista(); return this.saluda(c); }
+    if (m.t === 'adios') { delete S.llaves[x.llave]; const id = x.id; x.id = x.llave = null; if (!e.partida && x.creo === id) J.quitar(e, id); else this.avisar(`${J.persona(e, id).nombre} soltó su celular`); this.pasaLista(); return this.saluda(c); }
   }
 
   di(c, m) { this.manda(c, JSON.stringify(m)); }

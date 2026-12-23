@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.provider.Settings
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -26,16 +27,22 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import java.io.ByteArrayInputStream
+import org.json.JSONArray
+import org.json.JSONObject
 
 private const val HOST = "purgatorio.local"
 
-/** Muestra el juego, que viene completo dentro de la app, y le presta vibración y compartir. */
+/** Muestra el juego, que viene completo dentro de la app, y le presta vibración, compartir y la sala local. */
 @Suppress("DEPRECATION")
 class MainActivity : Activity() {
     private lateinit var raiz: FrameLayout
     private var web: WebView? = null
     private var lista = false
     private var bordes = 0 to 0
+    private val sala = Servidor({ assets.open("www/$it") }, object : Servidor.Oyente {
+        override fun abre(id: Int) = avisa("abre", id); override fun texto(id: Int, t: String) = avisa("msg", id, t); override fun cierra(id: Int) = avisa("cierra", id)
+        private fun avisa(que: String, id: Int, t: String = "") { raiz.post { js("PG.red('$que',$id,${JSONObject.quote(t)})") } }
+    })
 
     override fun onCreate(estado: Bundle?) {
         super.onCreate(estado)
@@ -54,9 +61,9 @@ class MainActivity : Activity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun abrir() {
-        lista = false
+        lista = false; sala.cierra() // una página nueva no conoce a los que estaban: se abre otra vez al continuar la partida
         val w = WebView(this); web = w
-        w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; mediaPlaybackRequiresUserGesture = false; setSupportZoom(false); textZoom = (resources.configuration.fontScale * 100).toInt().coerceIn(100, 112) }
+        w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; blockNetworkLoads = true; mediaPlaybackRequiresUserGesture = false; setSupportZoom(false); textZoom = (resources.configuration.fontScale * 100).toInt().coerceIn(100, 112) }
         w.overScrollMode = View.OVER_SCROLL_NEVER; w.isHapticFeedbackEnabled = false; w.setOnLongClickListener { it.hitTestTexto() }
         w.setBackgroundColor(Color.TRANSPARENT); w.alpha = 0f
         w.webViewClient = Cliente()
@@ -83,9 +90,9 @@ class MainActivity : Activity() {
     private fun js(codigo: String) { if (lista) web?.evaluateJavascript("window.PG&&($codigo)", null) }
     private fun atras() { val w = web; if (!lista || w == null) finish() else w.evaluateJavascript("!!(window.PG&&PG.atras())") { if (it != "true") moveTaskToBack(true) } }
     @Deprecated("Android 12 y anteriores") override fun onBackPressed() = atras()
-    override fun onPause() { super.onPause(); js("PG.pausa(true)"); web?.onPause() }
+    override fun onPause() { super.onPause(); js("PG.pausa(true)"); if (!sala.abierta) web?.onPause() } // con la sala abierta, los demás siguen jugando
     override fun onResume() { super.onResume(); web?.onResume(); js("PG.pausa(false)") }
-    override fun onDestroy() { raiz.removeAllViews(); web?.destroy(); web = null; super.onDestroy() }
+    override fun onDestroy() { sala.cierra(); raiz.removeAllViews(); web?.destroy(); web = null; super.onDestroy() }
 
     private inner class Cliente : WebViewClient() {
         override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse {
@@ -111,5 +118,17 @@ class MainActivity : Activity() {
             try { when { t.isEmpty() || t.sum() == 0L -> Unit; t.size == 1 -> v.vibrate(VibrationEffect.createOneShot(t[0], VibrationEffect.DEFAULT_AMPLITUDE)); else -> v.vibrate(VibrationEffect.createWaveform((if (t[0] == 0L) t else listOf(0L) + t).toLongArray(), -1)) } } catch (_: RuntimeException) { }
         }
         @JavascriptInterface fun compartir(texto: String) = runOnUiThread { try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), null)) } catch (_: RuntimeException) { } }
+        /** Abre la sala local con ese código. Responde el puerto (0 si no se pudo) y las direcciones de este celular. */
+        @JavascriptInterface fun sala(codigo: String) = JSONObject().put("puerto", sala.abre(codigo)).put("redes", lasRedes()).toString()
+        @JavascriptInterface fun redes() = lasRedes().toString()
+        private fun lasRedes() = JSONArray(Servidor.redes().map { (ip, tipo) -> JSONObject().put("ip", ip).put("tipo", tipo) })
+        @JavascriptInterface fun manda(id: Int, texto: String) = sala.manda(id, texto)
+        @JavascriptInterface fun corta(id: Int) = sala.corta(id)
+        @JavascriptInterface fun cierra() = sala.cierra()
+        /** Ajustes de la zona WiFi. No hay una acción oficial: si el fabricante la cambió de lugar, se abren los de redes. */
+        @JavascriptInterface fun zona() = runOnUiThread {
+            for (i in listOf(Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"), Intent(Settings.ACTION_WIRELESS_SETTINGS), Intent(Settings.ACTION_SETTINGS)))
+                try { startActivity(i); break } catch (_: RuntimeException) { }
+        }
     }
 }
