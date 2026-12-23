@@ -3,18 +3,19 @@ import * as T from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { pintar, metal, emblema, CW, CH, ORO, TINTA } from './cartas.js';
 
-const FOV = 35, TAN = Math.tan(FOV * Math.PI / 360), TAU = Math.PI * 2, ANCHO = 5, ALTO = ANCHO * CH / CW;
+export const FOV = 35, TAN = Math.tan(FOV * Math.PI / 360), TAU = Math.PI * 2;
+const ANCHO = 5, ALTO = ANCHO * CH / CW;
 export const Y = { cielo: 13, tierra: 0, infierno: -13 };
-const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
-const E = { io: t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, out: t => 1 - (1 - t) ** 3, out5: t => 1 - (1 - t) ** 4, back: t => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2, lin: t => t };
+export const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
+export const E = { io: t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, out: t => 1 - (1 - t) ** 3, out5: t => 1 - (1 - t) ** 4, back: t => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2, lin: t => t };
 let sem = 9; const az = () => (sem = (sem * 16807) % 2147483647) / 2147483647, ent = (a, b) => a + az() * (b - a);
-const oro = new T.MeshStandardMaterial({ color: '#e0a83e', metalness: 1, roughness: .28 });
-const lam = (color, o) => new T.MeshLambertMaterial({ color, flatShading: true, ...o });
-const mat4 = (x, y, z, sx, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
-const varios = (geo, mat, ms) => { const m = new T.InstancedMesh(geo, mat, ms.length); ms.forEach((x, i) => m.setMatrixAt(i, x)); m.computeBoundingSphere(); return m; };
-const textura = (canvas, color = true) => { const t = new T.CanvasTexture(canvas); if (color) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; return t; };
-const brillo = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d'), g = k.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.3, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
-const blob = new T.MeshBasicMaterial({ map: brillo, color: '#000', transparent: true, opacity: .42, depthWrite: false });
+export const oro = new T.MeshStandardMaterial({ color: '#e0a83e', metalness: 1, roughness: .28 });
+export const lam = (color, o) => new T.MeshLambertMaterial({ color, flatShading: true, ...o });
+export const mat4 = (x, y, z, sx, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
+export const varios = (geo, mat, ms) => { const m = new T.InstancedMesh(geo, mat, ms.length); ms.forEach((x, i) => m.setMatrixAt(i, x)); m.computeBoundingSphere(); return m; };
+export const textura = (canvas, color = true) => { const t = new T.CanvasTexture(canvas); if (color) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; return t; };
+export const brillo = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d'), g = k.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.3, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+export const blob = new T.MeshBasicMaterial({ map: brillo, color: '#000', transparent: true, opacity: .42, depthWrite: false });
 
 const forma = (w, h, r) => { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
 const plana = (w, h, r) => { const g = new T.ShapeGeometry(forma(w, h, r), 6), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); return g; };
@@ -36,7 +37,7 @@ void main(){
   float roca=n(p*.7)*.6+n(p*1.9)*.4; vec3 cueva=mix(sangre,barro*.8,s(-15.,-6.,y)); cueva=mix(cueva,brasa,s(-14.,-22.,y+roca*3.)); cueva*=.72+.5*floor(roca*5.)/5.; cueva=mix(cueva,lava,s(-20.,-27.,y+sin(p.x*.6+t*.5)*.6+roca*2.)*.9);
   c=mix(c,cueva,bajo); gl_FragColor=vec4(c,1.);
 }`;
-const LAVA = /* glsl */`varying vec2 p; uniform float t; float h(vec2 q){return fract(sin(dot(q,vec2(41.3,289.1)))*43758.5453);} float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+export const LAVA = /* glsl */`varying vec2 p; uniform float t; float h(vec2 q){return fract(sin(dot(q,vec2(41.3,289.1)))*43758.5453);} float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){float v=n(p*.55+vec2(t*.12,t*.05))*.6+n(p*1.4-vec2(t*.09,0.))*.4; float g=smoothstep(.42,.58,v); vec3 c=mix(vec3(.30,.02,.03),vec3(.93,.25,.06),g); c=mix(c,vec3(1.,.74,.25),smoothstep(.6,.74,v)); gl_FragColor=vec4(c,1.);}`;
 const VERT = 'varying vec2 p; void main(){vec4 w=modelMatrix*vec4(position,1.); p=w.xy; gl_Position=projectionMatrix*viewMatrix*w;}';
 const VERTL = 'varying vec2 p; void main(){vec4 w=modelMatrix*vec4(position,1.); p=w.xz; gl_Position=projectionMatrix*viewMatrix*w;}';
@@ -123,10 +124,13 @@ export class Escena {
   // ───── Tiempo y cámara
   anim(dur, fn, ease = E.io) { if (this.calma) dur = Math.min(dur, .25); return new Promise(ok => { const a = { t: 0, dur, fn, ease, ok }; fn(ease(0), 0); this.anims.add(a); }); }
   espera(s) { return this.anim(s, () => {}); }
+  /** Pausa para leer: dura lo mismo aunque se hayan pedido menos animaciones. */
+  pausa(dur) { return new Promise(ok => this.anims.add({ t: 0, dur, fn() {}, ease: E.lin, ok })); }
   medir() { const w = innerWidth, h = innerHeight; this.w = w; this.h = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); if (this.donde) { const v = this.encuadre(this.donde); Object.assign(this.vista, v); } this.alMedir?.(); }
   /** Coloca la cámara para que un rectángulo del mundo quepa entre los márgenes de la interfaz. */
   marco(cx, cy, an, al, arriba = this.margen.arriba, abajo = this.margen.abajo) { const u = Math.max(an / (this.w * .92), al / Math.max(120, this.h - arriba - abajo)); return { x: cx, y: cy + (arriba - abajo) / 2 * u, z: u * this.h / 2 / TAN }; }
   encuadre(d) {
+    if (d === 'tablero') return this.tablero.encuadre();
     if (d === 'mesa') return this.marco(0, 0, 13.6, 38, 112 + this.borde.a, 112 + this.borde.b);
     if (d === 'portada') return this.marco(0, 5.6, 15.5, 52, 0, 0);
     if (d.startsWith('asoma-')) return this.marco(0, Y[d.slice(6)] ?? 0, 9.5, 9.6, 20, this.h * .6);
@@ -134,7 +138,7 @@ export class Escena {
     if (d === 'juicio') return this.marco(0, 0, 13.6, 39.5, 24 + this.borde.a, this.h * .5);
     const k = this.marco(0, Y[d], ANCHO, ALTO); k.z += 2.6; return k;
   }
-  ir(d, dur = 1.1) { if (this.donde === d) return Promise.resolve(); this.donde = d; const a = { ...this.vista }, b = this.encuadre(d), v = this.vista, n = this.viaje = {}; return this.anim(dur, k => { if (this.viaje !== n) return; v.x = lerp(a.x, b.x, k); v.y = lerp(a.y, b.y, k); v.z = lerp(a.z, b.z, k); }); }
+  ir(d, dur = 1.1, b = null) { if (this.tablero) this.tablero.sigue = null; if (this.donde === d && !b) return Promise.resolve(); this.donde = d; b ||= this.encuadre(d); const a = { ...this.vista }, v = this.vista, n = this.viaje = {}; return this.anim(dur, k => { if (this.viaje !== n) return; v.x = lerp(a.x, b.x, k); v.y = lerp(a.y, b.y, k); v.z = lerp(a.z, b.z, k); }); }
   /** Altura en pantalla (px) de un punto del mundo con la cámara ya colocada. */
   pantalla(y, d = this.donde) { const v = this.encuadre(d); return this.h / 2 - (y - v.y) / (v.z * TAN) * this.h / 2; }
 
@@ -152,7 +156,7 @@ export class Escena {
     mueve(this.motas, 23, 6, .03); mueve(this.semillas, -5, 6, .035); mueve(this.brasas, -22, -6.5, .09);
     const p = this.pose, c = this.carta; if (c.visible) { c.position.set(p.x, p.y + Math.sin(t * 1.3) * .05 * q, p.z); c.rotation.set(-i.y * .16 + Math.sin(t * .9) * .015 * q, p.ry + this.tiron + i.x * .22 + Math.sin(t * .7) * .03 * q, p.rz); c.scale.setScalar(p.esc); this.sombra.visible = p.sombra !== 0; this.sombra.position.set(p.x + .25, p.y - .45, p.z - 1.4); this.sombra.scale.set(Math.max(.12, Math.abs(Math.cos(p.ry + this.tiron))) * p.esc, p.esc, 1); } else this.sombra.visible = false;
     if (this.chispas.visible) { const g = this.chispas, a = g.geometry.attributes.position; g.v.forEach((w, j) => { w[4] -= dt * 11 * g.peso; a.setXYZ(j, w[0] += w[3] * dt, w[1] += w[4] * dt, w[2] += w[5] * dt); }); a.needsUpdate = true; g.material.opacity = Math.max(0, g.vida -= dt * .9); if (g.vida <= 0) g.visible = false; }
-    this.cada?.(dt, t); this.r.render(this.s, this.cam);
+    this.tablero?.paso(dt, t); this.cada?.(dt, t); this.r.render(this.s, this.cam);
   }
   estallar(x, y, z, color, fuerza = 9, peso = 1, tam = .5) { const g = this.chispas; g.material.color.set(color); g.material.size = tam; g.peso = peso; g.vida = 1; g.visible = true; g.v = Array.from({ length: g.geometry.attributes.position.count }, () => { const a = Math.random() * TAU, b = Math.acos(2 * Math.random() - 1), f = fuerza * (.25 + Math.random()); return [x, y, z, Math.sin(b) * Math.cos(a) * f, Math.cos(b) * f + fuerza * .3, Math.sin(b) * Math.sin(a) * f]; }); }
   /** Oculta o muestra los mazos (en otras salas estorban). */

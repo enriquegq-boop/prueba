@@ -597,6 +597,7 @@ export const FUERZAS = [
   { n: 2, nombre: 'Normal', nota: 'De 2 a 5 sorbos' }, { n: 3, nombre: 'Fuerte', nota: 'De 2 a 6 sorbos, con más rondas de agua' },
 ];
 export const MODOS = [
+  { id: 'parques', nombre: 'Parqués del purgatorio', nota: 'Todos los juegos en un tablero. En un celular o cada quien con el suyo', min: 2 },
   { id: 'cartas', nombre: 'Las cartas', nota: 'Elige mazo, la carta cae en pregunta o reto', min: 2 },
   { id: 'ruleta', nombre: 'La ruleta', nota: 'Doce casillas y un solo destino', min: 2 },
   { id: 'botella', nombre: 'La botella', nota: 'Gira y sella un pacto entre dos', min: 3 },
@@ -604,4 +605,49 @@ export const MODOS = [
   { id: 'quien', nombre: '¿Quién es más probable?', nota: 'La mesa señala, alguien paga', min: 3 },
   { id: 'bomba', nombre: 'La bomba', nota: 'Pasen el celular antes de que explote', min: 2 },
   { id: 'caos', nombre: 'Noche completa', nota: 'Todos los juegos revueltos', min: 3 },
+];
+
+// ───── Parqués
+// peso: qué tanto sale en el tablero · min: personas que necesita · grupo: se puede quitar al preparar la noche
+export const CASILLAS = {
+  infierno: { nombre: 'Infierno', nota: 'Una carta sin piedad', peso: 6 },
+  tierra: { nombre: 'Tierra', nota: 'Una carta de chismes y confesiones', peso: 5 },
+  cielo: { nombre: 'Cielo', nota: 'Una carta de ternura con veneno', peso: 4 },
+  nunca: { nombre: 'Yo nunca', nota: 'Quien sí lo hizo, bebe', peso: 4, grupo: 'nunca' },
+  quien: { nombre: '¿Quién?', nota: 'La mesa vota y alguien paga', peso: 3, min: 3, grupo: 'quien' },
+  ruleta: { nombre: 'La ruleta', nota: 'Gira y acepta lo que salga', peso: 3, grupo: 'ruleta' },
+  botella: { nombre: 'La botella', nota: 'Un pacto entre dos', peso: 3, min: 3, grupo: 'botella' },
+  bomba: { nombre: 'La bomba', nota: 'Suéltala antes de que explote', peso: 3, grupo: 'bomba' },
+  duelo: { nombre: 'Duelo', nota: 'Contra alguien de la mesa', peso: 2, sorpresa: true },
+  todos: { nombre: 'Toda la mesa', nota: 'De esta no se salva nadie', peso: 2 },
+  reparte: { nombre: 'Reparte', nota: 'Eliges quién bebe', peso: 2 },
+  milagro: { nombre: 'Milagro', nota: 'Un escudo para no pagar', peso: 2, sorpresa: true },
+  maldicion: { nombre: 'Maldición', nota: 'Te persigue tres turnos', peso: 2, sorpresa: true },
+  mandamiento: { nombre: 'Mandamiento', nota: 'Una regla nueva para la mesa', peso: 1, sorpresa: true },
+  escalera: { nombre: 'Escalera', nota: 'Subes hasta el próximo seguro', peso: 2, grupo: 'trampas' },
+  foso: { nombre: 'Resbalón', nota: 'Vuelves al seguro anterior', peso: 1, grupo: 'trampas' },
+  boca: { nombre: 'Boca del infierno', nota: 'Directo a la cárcel', peso: 1, grupo: 'trampas' },
+  seguro: { nombre: 'Seguro', nota: 'Aquí nadie te come' },
+  salida: { nombre: 'Salida', nota: 'Por aquí se sale de la cárcel. Nadie te come' },
+  subida: { nombre: 'Camino al cielo', nota: 'Solo sube quien es de este color' },
+  meta: { nombre: 'El cielo', nota: 'Quien lleva aquí todas sus fichas gana' },
+  carcel: { nombre: 'La cárcel', nota: 'Se sale con pares o sobornando al diablo' },
+};
+export const GRUPOS = { nunca: 'Yo nunca', quien: '¿Quién?', ruleta: 'Ruleta', botella: 'Botella', bomba: 'Bomba', trampas: 'Trampas' };
+/** Lo que puede pedir quien llega primero al cielo. */
+export const DESEOS = [
+  'Elige a alguien: te sirve todos los tragos hasta que acabe la noche.', 'La mesa entera brinda de pie por ti y bebe {t2}.', 'Elige a dos personas: cada una confiesa algo que nunca ha contado.',
+  'Elige a alguien: contesta tres preguntas tuyas sin mentir.', 'Inventa una regla. Vale toda la noche y nadie la discute.', 'Elige quién pone la música la próxima hora y quién la tiene prohibida.',
+  'Invéntale un reto a quien va en último lugar. Un «no» se respeta.', 'Ponle un apodo a cada persona. Hoy nadie vuelve a usar su nombre.', 'Elige a alguien: imita a cada persona de la mesa hasta que adivinen.',
+  'Quien va en último lugar paga el desayuno de mañana.', 'Elige a alguien: hasta que acabe la noche te trata de «su majestad».', 'Elige a alguien: publica una historia halagándote.',
+];
+export const LIBRE = 'Deseo libre: pide lo que se te ocurra a quien quieras. Un «no» se respeta.';
+/** Misiones secretas: solo las ve quien juega con su propio celular. */
+export const MISIONES = [
+  'Haz que {j} diga «te lo juro».', 'Consigue que {j} se ría a carcajadas.', 'Haz que alguien te sirva un trago sin pedírselo.', 'Consigue que {j} cuente con quién fue su último beso.',
+  'Di «eso no fue lo que me dijiste anoche» a {j} y que la mesa lo oiga.', 'Haz que {j} se levante de su lugar.', 'Mira fijo a {j} hasta que te pregunte qué te pasa.', 'Consigue que dos personas brinden sin saber por qué.',
+  'Suelta un rumor falso sobre ti y que alguien se lo crea.', 'Haz que {j} diga una grosería.', 'Haz que {j} choque los cinco contigo tres veces.', 'Consigue que alguien baile aunque sea cinco segundos.',
+  'Haz que {j} hable de un ex.', 'Contesta tres preguntas seguidas con otra pregunta.', 'Haz que la mesa cante algo a coro.', 'Convence a {j} de que hoy es el cumpleaños de alguien.',
+  'Haz que {j} te haga un cumplido.', 'Habla de sexo un minuto entero sin que nadie note que es a propósito.', 'Haz que {j} te cuente algo al oído.', 'Dile «mi amor» a tres personas sin que nadie lo comente.',
+  'Haz que alguien pregunte quién va ganando.', 'Consigue que {j} te enseñe una foto de su celular.', 'Haz que {j} defienda a otra persona de la mesa.', 'Di una mentira enorme y sostenla hasta que alguien te crea.',
 ];

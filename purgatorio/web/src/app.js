@@ -1,6 +1,7 @@
 import { render } from 'preact'; import { useState, useEffect, useRef, useLayoutEffect } from 'preact/hooks'; import { html } from 'htm/preact';
-import * as J from './juego.js'; import { MODOS, NIVELES, FUERZAS, MAZOS } from './datos.js';
+import * as J from './juego.js'; import * as Q from './parques.js'; import { MODOS, NIVELES, FUERZAS, GRUPOS } from './datos.js';
 import { Escena, Y } from './escena.js'; import { pintar } from './cartas.js'; import { sonar, estado as SON, callar } from './sonido.js'; import { I, MODO } from './iconos.js';
+import { Boton, Redondo, Interruptor, Pasos, Moneda, Hoja, Reloj, toca } from './piezas.js'; import { Mesa as Tablero, Parques, Tabla, Leyenda } from './mesa.js';
 
 // ───── Estado
 const CLAVE = 'purgatorio'; const N = window.Native; let e = J.nuevo();
@@ -10,7 +11,6 @@ const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(e)); } 
 const cambia = fn => { fn(e); SON.sonido = e.ajustes.sonido; SON.vibra = e.ajustes.vibra; guardar(); pinta(); };
 const pon = o => { Object.assign(U, o); pinta(); };
 SON.sonido = e.ajustes.sonido; SON.vibra = e.ajustes.vibra;
-const toca = fn => ev => { sonar('toque'); fn(ev); };
 let esc; const REINO_NIVEL = { 1: 'cielo', 2: 'tierra', 3: 'infierno', 4: 'infierno' }, LETRA = { cielo: 'Cielo', tierra: 'Tierra', infierno: 'Infierno' };
 let tA; const avisar = (texto, accion) => { clearTimeout(tA); pon({ aviso: { texto, accion } }); tA = setTimeout(() => pon({ aviso: null }), accion ? 5000 : 2600); };
 
@@ -27,10 +27,10 @@ const yo = () => J.actual(e), nom = id => J.persona(e, id)?.nombre || '';
 const LOTERIA = [['cartas', 45], ['ruleta', 16], ['botella', 13], ['nunca', 10], ['quien', 9], ['bomba', 7]];
 const sortear = antes => { let r = J.suerte() * 100; for (const [m, p] of LOTERIA) if ((r -= p) < 0) return m === antes && m !== 'cartas' ? 'cartas' : m; return 'cartas'; };
 async function con(fn) { if (U.ocupado) return; U.ocupado = true; pinta(); try { await fn(); } finally { U.ocupado = false; pinta(); } }
-function comenzar() { cambia(J.empezar); historia = []; sonar('gong'); U.pantalla = 'partida'; U.f = {}; U.ocupado = false; turno(); }
+function comenzar() { cambia(J.empezar); historia = []; fotos = []; sonar('gong'); U.pantalla = 'partida'; U.f = {}; U.ocupado = false; turno(); }
 function continuar() { U.pantalla = 'partida'; U.f = {}; historia = []; U.ocupado = false; turno(); }
 async function turno() {
-  const P = e.partida; historia.push(JSON.stringify(e)); if (historia.length > 12) historia.shift(); esc.quitarAlmas(); esc.esconder(); margenes();
+  const P = e.partida; if (P.modo === 'parques') return aParques(); if (mesa) { mesa.cerrar(); mesa = null; vigilar(); } historia.push(JSON.stringify(e)); if (historia.length > 12) historia.shift(); esc.quitarAlmas(); esc.esconder(); margenes();
   const modo = P.modo === 'caos' ? sortear(U.f.modo) : P.modo; U.panel = null; U.hoja = null; U.pantalla = 'partida';
   if (J.tocaAgua(e)) { U.f = { modo: 'agua' }; esc.mostrarMazos(true); return con(() => especial('agua')); }
   U.f = { modo, paso: modo === 'cartas' ? 'mesa' : modo, sel: [] }; pinta();
@@ -77,15 +77,25 @@ function encender() {
 }
 const explotada = id => { let r; cambia(x => { J.puntos(x, id).pasadas++; r = J.beber(x, id, J.cantidad(2, x.ajustes.fuerza)); }); anunciar([{ id, r }]); };
 function deshacer() { if (historia.length < 2) return avisar('No hay turnos que deshacer'); historia.pop(); const a = JSON.parse(historia.pop()); const { ajustes, propias } = e; e = { ...a, ajustes, propias }; guardar(); U.ocupado = false; U.f = {}; turno(); avisar('Volvimos al turno anterior'); }
-function juzgar() { U.ocupado = false; esc.cada = null; esc.esconder(); esc.mostrarMazos(false); const r = J.juicio(e); pon({ pantalla: 'juicio', hoja: null, panel: null, r }); sonar('gong'); esc.juicio(r.gente); }
 
-// ───── Piezas
-const Boton = ({ tipo = 'oro', icono, children, ...p }) => html`<button class=${'b ' + tipo} ...${p} onClick=${toca(p.onClick)}>${icono && I[icono]}<span>${children}</span></button>`;
-const Redondo = ({ icono, nombre, ...p }) => html`<button class="red" aria-label=${nombre} ...${p} onClick=${toca(p.onClick)}>${I[icono]}</button>`;
-const Interruptor = ({ si, cambia: c, children, nota, id }) => html`<label class="int" for=${id}><span>${children}${nota && html`<small>${nota}</small>`}</span><input id=${id} type="checkbox" role="switch" checked=${si} onChange=${toca(ev => c(ev.target.checked))}/><i/></label>`;
-const Pasos = ({ lista, valor, cambia: c, nombre }) => { const s = lista.find(x => x.n === valor) || lista[0]; return html`<div class="pasos" role="radiogroup" aria-label=${nombre}><div class="riel">${lista.map(x => html`<button role="radio" aria-checked=${x.n === valor} class=${x.n === valor ? 'on' : ''} onClick=${toca(() => c(x.n))}>${x.nombre}</button>`)}</div>${s?.nota && html`<p class="nota">${s.nota}</p>`}</div>`; };
-const Moneda = ({ p, g }) => html`<span class=${'mon' + (g ? ' g' : '')} style=${`background:${p.color}`}>${[...p.nombre][0]?.toUpperCase()}</span>`;
-const Hoja = ({ titulo, atras, children, pie, alta, baja }) => html`<section class=${'hoja' + (alta ? ' alta' : baja ? ' baja' : '')}><header>${atras && html`<${Redondo} icono="atras" nombre="Volver" onClick=${atras}/>`}<h2>${titulo}</h2></header><div class="cuerpo">${children}</div>${pie && html`<footer>${pie}</footer>`}</section>`;
+// ───── Parqués: este celular lleva la cuenta y juega por quienes no tienen el suyo
+let mesa = null, fotos = [], mecha = null; const verMesa = () => { const l = e.jugadores.filter(p => !e.partida.tab.cel.includes(p.id)); return Q.vista(e, l.length === 1 ? l[0].id : null); };
+function aParques() {
+  const P = e.partida; P.modo = 'parques'; P.tab ? Q.conciliar(e) : Q.montar(e); mesa?.cerrar(); esc.cada = null; historia = []; if (!fotos.length) foto(); Object.assign(U, { pantalla: 'parques', hoja: null, panel: null, f: {}, ocupado: false });
+  mesa = new Tablero({ esc, manda: jugada, pinta: () => pinta(), avisar }); guardar(); vigilar(); mesa.abrir(verMesa());
+}
+const foto = () => { fotos.push(JSON.stringify({ jugadores: e.jugadores, partida: e.partida })); if (fotos.length > 12) fotos.shift(); };
+/** Única entrada de jugadas: las de este celular y las que llegan de los demás. */
+function jugada(a, quien = '*') { const fx = Q.actuar(e, quien, a); if (fx) tras(fx); return fx; }
+function tras(fx) { if (fx.some(f => f.f === 'turno')) foto(); guardar(); vigilar(); mesa?.llega(fx, verMesa()); }
+/** La mecha se cuenta aquí para que explote a la vez en todos los celulares. */
+function vigilar() { const ev = mesa && e.partida?.tab?.ev; if (ev?.t === 'bomba' && ev.paso === 'ardiendo') mecha ||= setTimeout(() => { mecha = null; jugada({ k: 'explotar' }); }, ev.dura * 1000); else { clearTimeout(mecha); mecha = null; } }
+function volver() {
+  const hoy = JSON.stringify({ jugadores: e.jugadores, partida: e.partida }); if (fotos[fotos.length - 1] === hoy) fotos.pop(); if (!fotos.length) { foto(); return avisar('No hay turnos que deshacer'); }
+  const a = JSON.parse(fotos[fotos.length - 1]), ahora = e.jugadores, cel = e.partida.tab.cel; e.partida = a.partida; e.jugadores = [...a.jugadores.filter(p => ahora.some(q => q.id === p.id)), ...ahora.filter(p => !a.jugadores.some(q => q.id === p.id))]; Q.conciliar(e); e.partida.tab.cel = cel; e.partida.tab.s += 1000; pon({ hoja: null }); tras([{ f: 'guarda', bien: true }, { f: 'reinicia' }]); avisar('Volvimos atrás');
+}
+const revancha = () => { Q.montar(e); fotos = []; foto(); sonar('gong'); tras([{ f: 'reinicia' }]); };
+function juzgar() { U.ocupado = false; esc.cada = null; esc.esconder(); esc.mostrarMazos(false); const r = J.juicio(e); pon({ pantalla: 'juicio', hoja: null, panel: null, r }); sonar('gong'); esc.juicio(r.gente); }
 
 // ───── Pantallas
 const Puerta = () => html`<div class="portada"><h1>Purgatorio</h1><div class="puerta"><h2>Solo para mayores de 18</h2><p>Hay alcohol, preguntas íntimas y retos atrevidos. Dos reglas valen más que cualquier carta:</p><ul><li>Pasar siempre se puede. Un «no» termina el reto, sin insistir.</li><li>Si vas a tomar, no manejes. Agua entre rondas.</li></ul><${Boton} onClick=${() => { cambia(x => { x.edad = true; }); sonar('gong'); ir('inicio'); }}>Tengo 18 años o más<//><${Boton} tipo="hueco" onClick=${() => N ? N.salir() : avisar('Vuelve cuando los cumplas')}>Todavía no<//></div></div>`;
@@ -118,12 +128,20 @@ function Gente() {
     ${n ? html`<ul class="lista">${e.jugadores.map(q => html`<li><button onClick=${toca(() => sEd(q.id))}><${Moneda} p=${q}/><b>${q.nombre}</b><small>${[SEXO[q.sexo], q.pareja && `con ${nom(q.pareja)}`, q.bebe === false && 'sin alcohol', q.contacto === false && 'sin contacto'].filter(Boolean).join(', ')}</small>${I.editar}</button></li>`)}</ul><p class="nota">Los besos, el contacto y el coqueteo salen entre hombre y mujer. Toca un nombre para cambiar eso, poner pareja o límites, o quitarlo.</p>` : html`<p class="nota">Escribe un nombre y toca Hombre o Mujer. Puedes meter varios a la vez separados por comas.</p>`}<//>`;
 }
 
+/** «25 minutos», «hora y media», «3 horas». */
+const tiempo = m => { if (m < 53) return `${Math.max(10, Math.round(m / 5) * 5)} minutos`; const h = Math.round(m / 30) / 2, n = Math.floor(h); return h % 1 ? n === 1 ? 'hora y media' : `${n} horas y media` : n === 1 ? 'una hora' : `${n} horas`; };
+function Tableros() {
+  const a = e.ajustes, pone = (k, v) => cambia(x => { x.ajustes[k] = v; }), n = e.jugadores.length, C = Q.repartir(e).length, max = Q.tope(C), F = Math.min(a.fichas || 1, max);
+  return html`<h3>${C < n ? 'Fichas por pareja' : 'Fichas por persona'}</h3><${Pasos} nombre="Fichas" lista=${Array.from({ length: max }, (_, i) => ({ n: i + 1, nombre: String(i + 1), nota: `Dura más o menos ${tiempo(Q.dura(C, i + 1))}` }))} valor=${F} cambia=${v => pone('fichas', v)}/>
+    ${n > 8 ? html`<p class="nota">Son más de 8, así que juegan en parejas: dos personas por color.</p>` : n > 3 && html`<${Interruptor} id="a-d" si=${a.duplas} cambia=${v => pone('duplas', v)} nota="Dos personas por color, se turnan para tirar">Jugar en parejas<//>`}
+    <h3>Qué casillas salen</h3><div class="fichas">${Object.entries(GRUPOS).map(([k, x]) => { const si = !a.sin.includes(k); return html`<button aria-pressed=${si} class=${'fi' + (si ? ' on' : '')} onClick=${toca(() => pone('sin', si ? [...a.sin, k] : a.sin.filter(z => z !== k)))}>${x}</button>`; })}</div>`;
+}
 function Preparar() {
   const a = e.ajustes, pone = (k, v) => cambia(x => { x.ajustes[k] = v; }), n = e.jugadores.length, m = MODOS.find(x => x.id === a.modo), falta = m.min > n;
   return html`<${Hoja} titulo="Prepara la noche" atras=${() => ir('gente')} pie=${html`<${Boton} disabled=${falta} onClick=${comenzar}>${falta ? `${m.nombre}: mínimo ${m.min} personas` : 'Que empiece'}<//>`}>
     <h3>¿Qué tan atrevido?</h3><${Pasos} nombre="Nivel de atrevimiento" lista=${NIVELES} valor=${a.atrevido} cambia=${v => { pone('atrevido', v); esc.ir('asoma-' + REINO_NIVEL[v], 1); if (v === 4) { esc.sacude = .7; esc.estallar(0, Y.infierno, 2, '#ff7a2a', 11, .2, .7); sonar('arde'); } }}/>
     <h3>¿Qué tan fuerte se toma?</h3><${Pasos} nombre="Fuerza de los tragos" lista=${FUERZAS} valor=${a.fuerza} cambia=${v => pone('fuerza', v)}/>
-    <h3>Juego</h3><div class="modos" role="radiogroup" aria-label="Juego">${MODOS.map(x => html`<button role="radio" aria-checked=${a.modo === x.id} class=${a.modo === x.id ? 'on' : ''} onClick=${toca(() => pone('modo', x.id))}>${MODO[x.id]}<span><b>${x.nombre}</b><small>${x.nota}</small></span></button>`)}</div>
+    <h3>Juego</h3><div class="modos" role="radiogroup" aria-label="Juego">${MODOS.map(x => html`<button role="radio" aria-checked=${a.modo === x.id} class=${a.modo === x.id ? 'on' : ''} onClick=${toca(() => pone('modo', x.id))}>${MODO[x.id]}<span><b>${x.nombre}</b><small>${x.nota}</small></span></button>`)}</div>${a.modo === 'parques' && html`<${Tableros}/>`}
     <h3>Qué se permite esta noche</h3>${!J.hayQuimica(e) && html`<p class="nota">En este grupo nadie combina, así que no saldrán besos, contacto ni coqueteo. Se cambia tocando a cada jugador.</p>`}
     <${Interruptor} id="a-c" si=${a.contacto} cambia=${v => pone('contacto', v)} nota="Bailes pegados, nalgadas, sentarse encima">Contacto<//><${Interruptor} id="a-b" si=${a.besos} cambia=${v => pone('besos', v)} nota="Mejilla, cuello o boca, según el nivel">Besos<//><${Interruptor} id="a-r" si=${a.ropa} cambia=${v => pone('ropa', v)} nota="Quitarse o intercambiar prendas">Ropa<//><${Interruptor} id="a-f" si=${a.celular} cambia=${v => pone('celular', v)} nota="Leer chats, llamar, subir historias">Celular y redes<//>
     <h3>Reglas de la casa</h3>
@@ -133,11 +151,6 @@ function Preparar() {
 const Cabeza = () => { const f = U.f, p = yo(), mal = e.partida.maldiciones.filter(m => m.id === p.id), regla = e.partida.mandamientos, oculto = f.paso === 'ardiendo' || f.paso === 'explotada'; const verbo = f.modo === 'agua' ? 'Pausa' : f.modo === 'nunca' || f.modo === 'quien' ? 'Lee' : 'Turno de';
   return html`<div class="cabeza"><div class="turno" key=${p.id + e.partida.jugadas}><${Moneda} p=${p} g/><div><small>${verbo}</small><b>${f.modo === 'agua' ? 'Toda la mesa' : p.nombre}</b></div>${J.puntos(e, p.id).escudos > 0 && html`<span class="esc" title="Escudos">${I.escudo}${J.puntos(e, p.id).escudos}</span>`}</div><${Redondo} icono="menu" nombre="Menú" onClick=${() => pon({ hoja: 'menu' })}/></div>${!oculto && (mal.length || regla.length) > 0 && html`<button class=${'tira' + (mal.length ? ' mal' : '')} onClick=${toca(() => pon({ hoja: 'menu' }))}>${mal.length ? html`<b>Maldición:</b> ${mal[mal.length - 1].texto}` : html`<b>Mandamiento:</b> ${regla[regla.length - 1]}`}</button>`}`; };
 
-function Reloj({ s }) {
-  const [q, sQ] = useState(null), fin = useRef(0), largo = s >= 120, ver = n => largo ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : n;
-  useEffect(() => { if (q == null || q <= 0) return; const id = setTimeout(() => { const r = Math.max(0, Math.min(q - 1, Math.ceil((fin.current - Date.now()) / 1000))); sQ(r); if (r === 0) sonar('gong'); else if (r <= 5) sonar('tic'); }, 1000); return () => clearTimeout(id); }, [q]);
-  return html`<button aria-label=${`Cronómetro de ${largo ? `${s / 60} minutos` : `${s} segundos`}`} class=${'b liso reloj' + (q > 0 ? ' va' : '')} style=${`--u:${q == null ? 1 : q / s}`} onClick=${toca(() => { fin.current = Date.now() + s * 1000; sQ(q > 0 ? null : s); })}>${I.reloj}<span>${q == null ? (largo ? `${s / 60} min` : `${s} s`) : q > 0 ? ver(q) : 'Tiempo'}</span></button>`;
-}
 const Elegidos = ({ varios }) => html`<div class="fichas mesa">${e.jugadores.map(p => { const on = U.f.sel?.includes(p.id); return html`<button aria-pressed=${on} class=${'fi' + (on ? ' on' : '')} onClick=${toca(() => { U.f.sel = on ? U.f.sel.filter(i => i !== p.id) : varios ? [...U.f.sel, p.id] : [p.id]; pinta(); })}><${Moneda} p=${p}/>${p.nombre}</button>`; })}</div>`;
 
 function Mesa() {
@@ -166,14 +179,15 @@ const Partida = () => { const f = U.f, o = U.ocupado; return html`<${Cabeza}/>
   <${Panel}/><p class="solo-lector" aria-live="polite">${f.paso === 'carta' && f.carta ? cara(f.carta).texto : ''}</p>`; };
 
 function Menu() {
-  const P = e.partida, cierra = () => pon({ hoja: null });
+  const P = e.partida, cierra = () => pon({ hoja: null }), q = U.pantalla === 'parques', v = q && verMesa();
   const l = e.jugadores.map(p => ({ ...p, ...J.puntos(e, p.id) })).sort((a, b) => b.hechos - a.hechos);
   return html`<div class="velo" onClick=${ev => ev.target === ev.currentTarget && cierra()}><section class="hoja menu"><header><h2>La noche</h2><${Redondo} icono="cerrar" nombre="Cerrar" onClick=${cierra}/></header><div class="cuerpo">
     ${(P.mandamientos.length + P.maldiciones.length) > 0 && html`<h3>En vigor</h3><ul class="vigor">${P.mandamientos.map((m, i) => html`<li><span><b>Todos:</b> ${m}</span><button aria-label="Quitar regla" onClick=${toca(() => cambia(x => { x.partida.mandamientos.splice(i, 1); }))}>${I.cerrar}</button></li>`)}${P.maldiciones.map((m, i) => html`<li><span><b>${nom(m.id)}:</b> ${m.texto} <small>${m.quedan} ${m.quedan === 1 ? 'turno' : 'turnos'}</small></span><button aria-label="Quitar maldición" onClick=${toca(() => cambia(x => { x.partida.maldiciones.splice(i, 1); }))}>${I.cerrar}</button></li>`)}</ul>`}
-    <h3>Marcador</h3><table><thead><tr><th>Nombre</th><th>Hechos</th><th>Pasó</th><th>Tragos</th><th><span class="solo-lector">Quitar</span></th></tr></thead><tbody>${l.map(p => html`<tr><td><${Moneda} p=${p}/>${p.nombre}</td><td>${p.hechos}</td><td>${p.pasadas}</td><td>${p.tragos}</td><td>${l.length > 2 && html`<button aria-label=${`Quitar a ${p.nombre}`} onClick=${toca(() => { const era = yo().id === p.id; cambia(x => J.quitar(x, p.id)); if (era) turno(); else avisar(`${p.nombre} sale del juego`); })}>${I.cerrar}</button>`}</td></tr>`)}</tbody></table>
-    <h3>¿Alguien acaba de llegar?</h3><${Alta} id="llega" pista="Nombre" listo=${l => avisar(l.length > 1 ? `Entran ${l.length} personas` : `${l[0]} entra al juego`)}/>
-    <h3>Nivel</h3><${Pasos} nombre="Nivel" lista=${NIVELES} valor=${e.ajustes.atrevido} cambia=${v => cambia(x => { x.ajustes.atrevido = v; })}/><h3>Cambiar de juego</h3><div class="fichas">${MODOS.filter(m => m.min <= e.jugadores.length).map(m => html`<button class=${'fi' + (P.modo === m.id ? ' on' : '')} disabled=${U.ocupado} onClick=${toca(() => { cambia(x => { x.partida.modo = x.ajustes.modo = m.id; }); esc.cada = null; historia.pop(); turno(); })}>${m.nombre}</button>`)}</div>
-    <${Interruptor} id="m-so" si=${e.ajustes.sonido} cambia=${v => cambia(x => { x.ajustes.sonido = v; })}>Sonido<//></div><footer><div class="par"><${Boton} tipo="hueco" icono="deshacer" disabled=${U.ocupado} onClick=${deshacer}>Deshacer<//><${Boton} disabled=${U.ocupado} onClick=${juzgar}>Juicio final<//></div></footer></section></div>`;
+    <h3>${q ? 'La carrera' : 'Marcador'}</h3>${q ? html`<${Tabla} m=${{ v, persona: id => v.gente.find(p => p.id === id) }} quitar=${id => jugada({ k: 'quitar', id })}/>` : html`<table><thead><tr><th>Nombre</th><th>Hechos</th><th>Pasó</th><th>Tragos</th><th><span class="solo-lector">Quitar</span></th></tr></thead><tbody>${l.map(p => html`<tr><td><${Moneda} p=${p}/>${p.nombre}</td><td>${p.hechos}</td><td>${p.pasadas}</td><td>${p.tragos}</td><td>${l.length > 2 && html`<button aria-label=${`Quitar a ${p.nombre}`} onClick=${toca(() => { const era = yo().id === p.id; cambia(x => J.quitar(x, p.id)); if (era) turno(); else avisar(`${p.nombre} sale del juego`); })}>${I.cerrar}</button>`}</td></tr>`)}</tbody></table>`}
+    <h3>¿Alguien acaba de llegar?</h3><${Alta} id="llega" pista="Nombre" listo=${l => { if (q) { Q.conciliar(e); tras([{ f: 'reinicia' }]); } avisar(l.length > 1 ? `Entran ${l.length} personas` : `${l[0]} entra al juego`); }}/>
+    <h3>Nivel</h3><${Pasos} nombre="Nivel" lista=${NIVELES} valor=${e.ajustes.atrevido} cambia=${v => cambia(x => { x.ajustes.atrevido = v; })}/><h3>Cambiar de juego</h3><div class="fichas">${MODOS.filter(m => m.min <= e.jugadores.length).map(m => html`<button class=${'fi' + (P.modo === m.id ? ' on' : '')} disabled=${U.ocupado || mesa?.anda} onClick=${toca(() => { if (P.modo === m.id) return cierra(); cambia(x => { x.partida.modo = x.ajustes.modo = m.id; }); esc.cada = null; historia.pop(); turno(); })}>${m.nombre}</button>`)}</div>
+    ${q && html`<h3>Qué hace cada casilla</h3><${Leyenda} m=${mesa}/>`}
+    <${Interruptor} id="m-so" si=${e.ajustes.sonido} cambia=${v => cambia(x => { x.ajustes.sonido = v; })}>Sonido<//></div><footer><div class="par"><${Boton} tipo="hueco" icono="deshacer" disabled=${U.ocupado || mesa?.anda} onClick=${q ? volver : deshacer}>Deshacer<//>${q ? html`<${Boton} disabled=${mesa.anda} onClick=${() => { cierra(); jugada({ k: 'podio' }); }}>Terminar y ver podio<//>` : html`<${Boton} disabled=${U.ocupado} onClick=${juzgar}>Juicio final<//>`}</div></footer></section></div>`;
 }
 
 function Juicio() {
@@ -207,10 +221,11 @@ function Cartas() {
 }
 const Reglas = () => html`<${Hoja} titulo="Cómo se juega" atras=${() => ir('inicio')}><dl class="reglas"><div><dt>Elige un mazo</dt><dd>Cielo es ternura con veneno, Tierra son chismes y confesiones, Infierno es lo más atrevido.</dd></div><div><dt>La carta cae como quiere</dt><dd>Cada carta tiene una pregunta por un lado y un reto por el otro. Puedes voltearla deslizando el dedo, pero cuesta un trago y ya no hay vuelta atrás.</dd></div><div><dt>Cumple o paga</dt><dd>Pasar cuesta 1, 2 o 3 tragos base según el mazo, y suben con la fuerza elegida. Si alguien no bebe, la app le pone un castigo.</dd></div><div><dt>Sorpresas</dt><dd>Las maldiciones duran tres turnos. Los mandamientos son reglas para toda la mesa. Los escudos perdonan una carta.</dd></div><div><dt>Juicio final</dt><dd>Lo que juegas te sube o te baja. Al terminar, cada alma se va a su lugar.</dd></div><div><dt>Lo que no se discute</dt><dd>Un «no» es un no y no se castiga: en los retos de besos, contacto o ropa el botón «Otra gratis» cambia la carta. La app recuerda tomar agua. Quien tomó no maneja, y si alguien se siente mal, no se queda a solas.</dd></div></dl><//>`;
 
-const REINO = () => { if (U.pantalla === 'partida') return U.f.carta && ['carta', 'anim'].includes(U.f.paso) ? U.f.carta.mazo : { ruleta: 'infierno', botella: 'tierra', bomba: 'infierno', girando: U.f.modo === 'botella' ? 'tierra' : 'infierno' }[U.f.paso] || 'infierno'; return { gente: 'tierra', reglas: 'tierra', cartas: 'cielo', juicio: 'infierno', preparar: REINO_NIVEL[e.ajustes.atrevido] }[U.pantalla] || 'infierno'; };
+const JuegoParques = () => html`<${Parques} m=${mesa} menu=${() => pon({ hoja: 'menu' })} otra=${revancha} salir=${() => { mesa.cerrar(); mesa = null; vigilar(); cambia(x => { x.partida = null; }); ir('inicio'); }} compartir=${compartir}/>`;
+const REINO = () => { if (U.pantalla === 'parques') return mesa?.vista === 'carta' ? mesa.esc.reino : 'infierno'; if (U.pantalla === 'partida') return U.f.carta && ['carta', 'anim'].includes(U.f.paso) ? U.f.carta.mazo : { ruleta: 'infierno', botella: 'tierra', bomba: 'infierno', girando: U.f.modo === 'botella' ? 'tierra' : 'infierno' }[U.f.paso] || 'infierno'; return { gente: 'tierra', reglas: 'tierra', cartas: 'cielo', juicio: 'infierno', preparar: REINO_NIVEL[e.ajustes.atrevido] }[U.pantalla] || 'infierno'; };
 function App() {
   const [, s] = useState(0); pinta = () => s(n => n + 1); document.documentElement.dataset.reino = REINO();
-  const P = { inicio: Inicio, gente: Gente, preparar: Preparar, partida: Partida, juicio: Juicio, cartas: Cartas, reglas: Reglas }[U.pantalla];
+  const P = { inicio: Inicio, gente: Gente, preparar: Preparar, partida: Partida, parques: JuegoParques, juicio: Juicio, cartas: Cartas, reglas: Reglas }[U.pantalla];
   return html`${e.edad ? html`<${P}/>` : html`<${Puerta}/>`}${U.hoja === 'menu' && html`<${Menu}/>`}${U.aviso && html`<div class="aviso" role="status">${U.aviso.texto}${U.aviso.accion && html`<button onClick=${toca(() => { U.aviso.accion(); pon({ aviso: null }); })}>Deshacer</button>`}</div>`}`;
 }
 
@@ -218,17 +233,17 @@ function App() {
 const lienzo = document.getElementById('mundo');
 { const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute'; d.append(document.createElement('i'), document.createElement('i')); document.body.append(d); if (!d.scrollHeight) document.documentElement.classList.add('sin-gap'); d.remove(); }
 window.PG = {
-  insets(a, b) { document.documentElement.style.setProperty('--ia', a + 'px'); document.documentElement.style.setProperty('--ib', b + 'px'); if (esc) { esc.borde = { a, b }; margenes(U.f.carta); esc.medir(); } else this.pend = [a, b]; },
-  atras() { if (U.hoja) { pon({ hoja: null }); return true; } if (!e.edad || U.pantalla === 'inicio') return false; if (U.pantalla === 'partida') pon({ hoja: 'menu' }); else if (U.pantalla === 'juicio') continuar(); else { const v = document.querySelector('.hoja header .red'); v ? v.click() : ir('inicio'); } return true; },
+  insets(a, b) { document.documentElement.style.setProperty('--ia', a + 'px'); document.documentElement.style.setProperty('--ib', b + 'px'); if (esc) { esc.borde = { a, b }; if (mesa) mesa.sitio(esc.margen.abajo - (this.b || 0)); else margenes(U.f.carta); this.b = b; esc.medir(); } else this.pend = [a, b]; },
+  atras() { if (U.hoja) { pon({ hoja: null }); return true; } if (!e.edad || U.pantalla === 'inicio') return false; if (U.pantalla === 'partida' || (U.pantalla === 'parques' && e.partida.tab.fase !== 'fin')) pon({ hoja: 'menu' }); else if (U.pantalla === 'juicio') continuar(); else { const v = document.querySelector('.hoja header .red'); v ? v.click() : ir('inicio'); } return true; },
   pausa(si) { callar(si); },
 };
 let x0 = null; const arrastra = () => U.pantalla === 'partida' && U.f.paso === 'carta' && !U.ocupado && !U.panel;
-lienzo.addEventListener('pointerdown', ev => { if (arrastra()) { x0 = ev.clientX; lienzo.setPointerCapture(ev.pointerId); } else if (U.pantalla === 'partida' && U.f.paso === 'ruleta') girar(); else if (U.pantalla === 'partida' && U.f.paso === 'botella') girarBotella(); });
-lienzo.addEventListener('pointermove', ev => { if (x0 != null) esc.tiron = Math.max(-1.35, Math.min(1.35, (ev.clientX - x0) / 120)); });
-const suelta = () => { if (x0 == null) return; x0 = null; const c = U.f.carta, puede = c?.clase === 'carta' && (!c.volteada || e.ajustes.cara !== 'destino'); Math.abs(esc.tiron) > .95 && puede ? voltear() : esc.soltar(); };
+lienzo.addEventListener('pointerdown', ev => { if (U.pantalla === 'parques') return mesa.baja(ev); if (arrastra()) { x0 = ev.clientX; lienzo.setPointerCapture(ev.pointerId); } else if (U.pantalla === 'partida' && U.f.paso === 'ruleta') girar(); else if (U.pantalla === 'partida' && U.f.paso === 'botella') girarBotella(); });
+lienzo.addEventListener('pointermove', ev => { if (U.pantalla === 'parques') return mesa.mueve(ev); if (x0 != null) esc.tiron = Math.max(-1.35, Math.min(1.35, (ev.clientX - x0) / 120)); });
+const suelta = ev => { if (U.pantalla === 'parques') return mesa.sube(ev); if (x0 == null) return; x0 = null; const c = U.f.carta, puede = c?.clase === 'carta' && (!c.volteada || e.ajustes.cara !== 'destino'); Math.abs(esc.tiron) > .95 && puede ? voltear() : esc.soltar(); };
 lienzo.addEventListener('pointerup', suelta); lienzo.addEventListener('pointercancel', suelta);
 Promise.all(['600 60px Grenze', '700 60px Grenze', '500 26px Grenze', '600 60px "Grenze Gotisch"', '500 17px "Alegreya Sans"'].map(f => document.fonts.load(f, 'Añ¿'))).finally(() => {
   try { esc = new Escena(lienzo, sonar); } catch (x) { document.body.textContent = 'Este teléfono no pudo abrir los gráficos 3D. Actualiza «Android System WebView» en Play Store y vuelve a entrar.'; console.error(x); N?.listo(); return; }
   esc.alMedir = () => pinta(); window.esc = esc; if (PG.pend) PG.insets(...PG.pend); else PG.insets(0, 0); render(html`<${App}/>`, document.getElementById('app')); esc.donde = 'portada'; esc.medir(); ir('inicio'); requestAnimationFrame(() => requestAnimationFrame(() => N?.listo()));
 });
-if (location.hash === '#prueba') window.T3 = { U, J, get e() { return e; }, cambia, ir, comenzar, continuar, turno, sacar, especial, con, juzgar, pon };
+if (location.hash === '#prueba') window.T3 = { U, J, Q, jugada, tras, volver, get e() { return e; }, get mesa() { return mesa; }, cambia, ir, comenzar, continuar, turno, sacar, especial, con, juzgar, pon };
