@@ -64,3 +64,7 @@ test('cartas propias: entran, se comparten y rechazan basura', () => {
   const o = mesa(3), c = J.exportar(e); assert.equal(J.importar(o, 'mira ' + c + ' jaja'), 2); assert.equal(J.importar(o, c), 0); assert.equal(o.propias[0].pregunta, 'Mía ñ 🔥'); assert.equal(J.importar(o, 'hola'), -1); assert.equal(J.importar(o, 'PURGATORIO1:abcd'), -1);
 });
 test('juicio final', () => { const e = mesa(3); for (let i = 0; i < 9; i++) { J.cumplir(e, { mazo: ['cielo', 'tierra', 'infierno'][i % 3] }); J.siguiente(e); } const r = J.juicio(e); assert.deepEqual(r.gente.map(p => p.reino), ['cielo', 'tierra', 'infierno']); });
+
+test('el cronómetro entiende segundos y minutos', () => {
+  for (const [t, s] of [['Aguanta 20 segundos.', 20], ['Un minuto a solas.', 60], ['Tienes dos minutos.', 120], ['Enciérrate durante 5 minutos.', 300], ['Bebe 3 tragos.', 0]]) assert.equal(J.segundos(t), s, t);
+});

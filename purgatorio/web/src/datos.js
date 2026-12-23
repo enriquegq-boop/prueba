@@ -250,6 +250,8 @@ export const MAZOS = {
         ['Escríbele a alguien con quien te acostaste: «¿te acuerdas?».', 'f'],
         'Enséñale a la mesa cómo besas usando una fruta, un vaso o tu mano. Con pasión o {t3}.',
         ['Deja que {j} te dé un beso donde quiera, con los ojos cerrados.', 'b'],
+        ['Dale a {j} un beso de 10 segundos. La mesa lleva la cuenta.', 'b'],
+        ['Enciérrate con {j} en una habitación durante 5 minutos. Nadie puede entrar ni preguntar.', 'c'],
       ]),
       ...q(4, [
         'Con dos vasos y una servilleta, representa la última vez que tuviste sexo.',
@@ -398,6 +400,10 @@ export const MAZOS = {
         ['La mesa te hace tres preguntas. Por cada una que no contestes, te quitas una prenda.', 'r'],
         ['Tienes dos minutos para calentar a {j}. Si no puedes, bebes {t3} por mal servicio.', 'c'],
         ['Bésale el cuello a {j} hasta que te pida que pares.', 'b'],
+        ['Abre tu galería de ocultos y enséñasela a la mesa. Si sale otra persona, esa foto te la saltas.', 'f'],
+        ['Enseña tu foto más prohibida a la persona de la mesa que tú elijas. Solo la ve esa persona.', 'f'],
+        ['Perrea con {j} una canción entera, la que elija la mesa. Si paras antes, {t3}.', 'c'],
+        ['Intercambia una prenda con {j} aquí mismo, delante de la mesa. Se la devuelves cuando acabe la noche.', 'cr'],
       ]),
       ...q(4, [
         ['Besa a {j} con lengua durante 10 segundos. La mesa cuenta en voz alta.', 'b'],
