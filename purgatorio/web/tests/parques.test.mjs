@@ -83,3 +83,4 @@ test('la vista no lleva nada privado', () => {
 });
 
 test('los textos del tablero caben y se entienden', () => { for (const x of [...D.MISIONES, ...D.DESEOS, D.LIBRE]) assert.ok(x.length <= 90, x); for (const c of Object.values(D.CASILLAS)) assert.ok(c.nombre.length <= 18 && c.nota.length <= 48, c.nota); assert.equal(new Set(D.MISIONES).size, D.MISIONES.length); });
+test('la figura que alguien eligió no se la lleva otra persona', () => { const e = mesa(5); e.jugadores[4].figura = 0; e.jugadores[3].figura = 0; Q.montar(e); const f = T(e).casas.map(c => c.figura); assert.equal(f[3], 0); assert.equal(new Set(f).size, 5); assert.ok(f.every(x => x >= 0 && x < 8)); e.jugadores[3].figura = 6; Q.montar(e); assert.equal(T(e).casas[4].figura, 0); assert.equal(T(e).casas[3].figura, 6); });

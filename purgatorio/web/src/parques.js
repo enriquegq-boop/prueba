@@ -12,6 +12,7 @@ export const ficha = (t, i) => t.fichas.find(f => f.i === i);
 export const deCasa = (t, k) => t.fichas.filter(f => f.k === k);
 /** Qué hay en el paso p del camino de una casa. */
 export const queHay = (t, m, k, p) => p >= m.meta ? 'meta' : p >= m.T ? 'subida' : t.casillas[lugar(m, k, p)];
+const OCHO = [0, 1, 2, 3, 4, 5, 6, 7];
 const tranquilo = x => x === 'seguro' || x === 'salida' || x === 'subida' || x === 'meta';
 
 export const brazos = C => C <= 4 ? 4 : C <= 6 ? 6 : 8;
@@ -46,9 +47,9 @@ function barajar(e, m) {
 /** Prepara el tablero sobre la noche en curso. Conserva tragos y puntos si ya se venía jugando otra cosa. */
 export function montar(e) {
   if (!e.partida) J.empezar(e); const P = e.partida, g = repartir(e), C = g.length, N = brazos(C), m = medida(N), cel = P.tab?.cel || [], F = Math.min(e.ajustes.fichas || 1, TOPE[N]); P.modo = 'parques';
-  const usados = [], figuras = []; const casas = g.map((ids, i) => {
+  const usados = [], figuras = [], pedidas = e.jugadores.map(p => p.figura); const casas = g.map((ids, i) => {
     const l = ids.map(id => J.persona(e, id)); let color = l[0].color; if (usados.includes(color)) color = J.COLORES.find(c => !usados.includes(c) && !e.jugadores.some(p => p.color === c)) || J.COLORES.find(c => !usados.includes(c)); usados.push(color);
-    let fig = l.find(p => p.figura != null && !figuras.includes(p.figura))?.figura; if (fig == null) fig = [0, 1, 2, 3, 4, 5, 6, 7].find(x => !figuras.includes(x)); figuras.push(fig);
+    let fig = l.find(p => p.figura != null && !figuras.includes(p.figura))?.figura; if (fig == null) fig = OCHO.find(x => !figuras.includes(x) && !pedidas.includes(x)) ?? OCHO.find(x => !figuras.includes(x)); figuras.push(fig);
     for (const p of l) p.color = color; return { k: C === 2 ? i * N / 2 : i, ids: [...ids], color, figura: fig, vez: 0, comio: 0, presa: 0 };
   });
   P.tab = { N, casillas: barajar(e, m), casas, fichas: casas.flatMap(c => Array.from({ length: F }, (_, i) => ({ i: c.k * 10 + i, k: c.k, p: i ? -1 : 0 }))), turno: casas[Math.floor(J.suerte() * C)].k, fase: 'tirar', dados: null, pares: 0, repite: false, ops: [], ev: null, soplo: null, podio: [], cel, misiones: {}, s: 1 };
@@ -239,7 +240,7 @@ const HACER = {
   sigue(e, t, a, puede) { const ev = t.ev; if (ev?.t !== 'victoria' || !puede([]) || t.casas.length - t.podio.length < 2) return null; return pasarTurno(e, []); },
   podio(e, t, a, puede) { return t.fase !== 'fin' && puede([]) ? cerrar(e, []) : null; },
   // Lo que solo hace quien creó la partida
-  cel(e, t, a, puede) { if (!puede([])) return null; t.cel = a.ids.filter(id => J.persona(e, id)); for (const id of t.cel) if (!t.misiones[id]) encargar(e, id); return []; },
+  cel(e, t, a, puede) { if (!puede([])) return null; t.cel = a.ids.filter(id => J.persona(e, id)); const aqui = e.jugadores.filter(p => !t.cel.includes(p.id)); for (const id of [...t.cel, ...(t.cel.length && aqui.length === 1 ? [aqui[0].id] : [])]) if (!t.misiones[id]) encargar(e, id); return []; },
   quitar(e, t, a, puede) { return puede([]) && J.persona(e, a.id) && e.jugadores.length > 2 ? sacarA(e, a.id) : null; },
   entra(e, t, a, puede) { return puede([]) && a.p && !J.persona(e, a.p.id) && e.jugadores.length < 16 ? meterA(e, a.p) : null; },
   saltar(e, t, a, puede) { if (!puede([]) || t.fase === 'fin' || t.ev?.t === 'victoria') return null; t.repite = false; return pasarTurno(e, [{ f: 'guarda', bien: true }]); },
@@ -265,7 +266,7 @@ function sacarA(e, id) {
 function meterA(e, p) {
   const t = e.partida.tab, fx = [{ f: 'aviso', x: `${p.nombre} entra al tablero` }, { f: 'reinicia' }]; e.jugadores.push(p); J.puntos(e, p.id); const libre = Array.from({ length: t.N }, (_, k) => k).find(k => !casa(t, k)), F = Math.max(1, ...t.casas.map(c => deCasa(t, c.k).length));
   if (libre == null) { const c = clasificacion(t).filter(x => !t.podio.includes(x.k)).reverse().sort((a, b) => a.ids.length - b.ids.length)[0], d = casa(t, c.k), va = d.vez % d.ids.length; d.ids.push(p.id); d.vez = va; p.color = d.color; }
-  else { const usados = t.casas.map(c => c.color), figs = t.casas.map(c => c.figura); if (usados.includes(p.color)) p.color = J.COLORES.find(c => !usados.includes(c)); t.casas.push({ k: libre, ids: [p.id], color: p.color, figura: p.figura != null && !figs.includes(p.figura) ? p.figura : [0, 1, 2, 3, 4, 5, 6, 7].find(x => !figs.includes(x)), vez: 0, comio: 0, presa: 0 }); t.casas.sort((a, b) => a.k - b.k); for (let i = 0; i < F; i++) t.fichas.push({ i: libre * 10 + i, k: libre, p: i ? -1 : 0 }); }
+  else { const usados = t.casas.map(c => c.color), figs = t.casas.map(c => c.figura); if (usados.includes(p.color)) p.color = J.COLORES.find(c => !usados.includes(c)); t.casas.push({ k: libre, ids: [p.id], color: p.color, figura: p.figura != null && !figs.includes(p.figura) ? p.figura : OCHO.find(x => !figs.includes(x)), vez: 0, comio: 0, presa: 0 }); t.casas.sort((a, b) => a.k - b.k); for (let i = 0; i < F; i++) t.fichas.push({ i: libre * 10 + i, k: libre, p: i ? -1 : 0 }); }
   ubicar(e); rehacer(t); return fx;
 }
 /** Si se agregó o quitó gente mientras se jugaba otra cosa, el tablero se pone al día. */
@@ -279,5 +280,5 @@ export function vista(e, para) {
   const P = e.partida, t = P.tab, ev = t.ev && { ...t.ev }; if (ev?.votan) ev.votos = Object.fromEntries(Object.keys(ev.votos).map(i => [i, true]));
   if (ev?.t === 'carta') { const p = J.persona(e, ev.id); ev.paga = J.puntos(e, ev.id).escudos > 0 ? 'escudo' : e.ajustes.fuerza === 0 || p.bebe === false ? 'castigo' : J.costoPasar(e, ev.c); ev.gira = e.ajustes.cara !== 'destino' ? 'gratis' : ev.c.volteada ? null : ev.paga === 'castigo' ? 'gratis' : 'trago'; }
   const { misiones, ...tab } = t, mia = misiones[para];
-  return { gente: e.jugadores.map(({ id, nombre, color }) => ({ id, nombre, color, ...(({ hechos, pasadas, tragos, escudos }) => ({ hechos, pasadas, tragos, escudos }))(J.puntos(e, id)) })), tab: { ...tab, ev }, turno: idTurno(t), jugadas: P.jugadas, reglas: P.mandamientos, males: P.maldiciones, mision: mia ? { x: mia.x, lista: madura(e, mia) } : null };
+  return { yo: para || null, gente: e.jugadores.map(({ id, nombre, color }) => ({ id, nombre, color, ...(({ hechos, pasadas, tragos, escudos }) => ({ hechos, pasadas, tragos, escudos }))(J.puntos(e, id)) })), tab: { ...tab, ev }, turno: idTurno(t), jugadas: P.jugadas, reglas: P.mandamientos, males: P.maldiciones, mision: mia ? { x: mia.x, lista: madura(e, mia) } : null };
 }

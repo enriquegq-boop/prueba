@@ -4,7 +4,7 @@ import { MAZOS, NUNCA, QUIEN, PACTOS, BOMBA, MALDICIONES, MANDAMIENTOS, DUELOS, 
 export const COLORES = ['#d6452b', '#2d6fb8', '#e0a021', '#2f8a5b', '#c2487f', '#6b4fb0', '#17898c', '#a8602c', '#5b6b2a', '#34487a', '#b8362f', '#8a7a52'];
 export const REINOS = ['cielo', 'tierra', 'infierno'];
 export const AJUSTES = { modo: 'cartas', atrevido: 3, fuerza: 2, contacto: true, besos: true, ropa: true, celular: true, sorpresas: true, parejas: true, cara: 'destino', soloPropias: false, fichas: 1, duplas: false, sin: [], sonido: true, vibra: true };
-export const nuevo = () => ({ v: 1, edad: false, jugadores: [], ajustes: { ...AJUSTES }, propias: [], ruleta: [], vistos: {}, partida: null });
+export const nuevo = () => ({ v: 1, edad: false, jugadores: [], ajustes: { ...AJUSTES }, propias: [], ruleta: [], vistos: {}, partida: null, sala: null });
 
 let azar = Math.random;
 export const semilla = s => { azar = s == null ? Math.random : () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };

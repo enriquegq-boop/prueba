@@ -2,7 +2,7 @@
 // No decide nada: pide cada jugada con manda() y espera la respuesta. Por eso sirve igual en el celular que creó la partida y en los demás.
 import { html } from 'htm/preact';
 import { CASILLAS } from './datos.js'; import { tragos, segundos } from './juego.js'; import * as Q from './parques.js';
-import { Tablero } from './tablero.js'; import { sonar } from './sonido.js'; import { I } from './iconos.js';
+import { Tablero } from './tablero.js'; import { sonar, estado as SON } from './sonido.js'; import { I } from './iconos.js';
 import { Boton, Redondo, Moneda, Casilla, Peon, Reloj, Hoja, toca, juntar } from './piezas.js';
 
 export const CARAS = ['😂', '🔥', '😱', '👏', '🍻', '💀'];
@@ -25,16 +25,18 @@ export class Mesa {
 
   /** Entra a la partida, recién abierta o a medias. */
   abrir(v) { const { esc } = this; this.v = v; this.cola = []; this.carta = this.letrero = null; this.clave = ''; esc.esconder(); esc.quitarAlmas(); esc.mostrarMazos(true); this.nueva(null); this.anda = true; this.pinta(); this.tab.poner(v); this.sitio(180); this.asienta().catch(console.error).then(() => { this.anda = false; this.pinta(); this.bombea(); }); }
-  cerrar() { this.viva = false; this.cola = []; this.esc.cada = null; this.tab.desmarcar(); this.tab.g.visible = false; this.esc.quitarAlmas(); }
+  cerrar() { this.viva = SON.mudo = false; this.cola = []; this.esc.cada = null; this.tab.desmarcar(); this.tab.g.visible = false; this.esc.quitarAlmas(); }
   llega(fx, v) { this.cola.push({ fx, v }); this.bombea(); }
+  /** En un celular invitado solo suena lo suyo: lo demás ya se oye en el que creó la partida. */
+  calla(f, v) { SON.mudo = !!this.yo && !this.mio(this.turno) && !(f?.i != null && Q.casa(v.tab, Math.floor(f.i / 10))?.ids.includes(this.yo)); }
   async bombea() {
     if (this.anda || !this.cola.length || !this.viva) return; this.anda = true; this.pinta();
     while (this.cola.length && this.viva) {
       const { fx, v } = this.cola.shift(), prisa = this.cola.length > 2 || document.hidden, antes = this.v;
-      for (const f of fx) { if (!this.viva) return; if (!prisa || f.f === 'aviso') try { await EFECTO[f.f]?.call(this, f, v); } catch (x) { console.error(x); } }
-      if (!this.viva) return; this.v = v; this.nueva(antes); try { await this.asienta(prisa); } catch (x) { console.error(x); }
+      for (const f of fx) { if (!this.viva) return; this.calla(f, v); if (!prisa || f.f === 'aviso') try { await EFECTO[f.f]?.call(this, f, v); } catch (x) { console.error(x); } }
+      if (!this.viva) return; SON.mudo = false; this.v = v; this.nueva(antes); this.calla(); try { await this.asienta(prisa); } catch (x) { console.error(x); }
     }
-    this.anda = false; this.pinta();
+    SON.mudo = false; this.anda = false; this.pinta();
   }
   /** Si cambió el momento, se olvida lo que se había marcado y se avisa a quien le toca. */
   nueva(antes) {
@@ -196,9 +198,15 @@ export function Parques({ m, menu, sobre, otra, salir, compartir }) {
   const c = ev?.c, lee = c ? c.clase === 'carta' ? c[c.lado].texto : c.texto : '';
   return html`${t.fase !== 'fin' && html`<${Cabeza} m=${m} menu=${menu} sobre=${sobre}/>`}${!m.anda && (E ? html`<${E} m=${m}/>` : t.fase === 'tirar' ? html`<${Tirar} m=${m}/>` : t.fase === 'mover' ? html`<${Mover} m=${m}/>` : null)}${m.fogon > 0 && html`<div class="fogonazo" key=${m.fogon}/>`}<${Letrero} m=${m}/><${Flotan} m=${m}/><p class="solo-lector" aria-live="polite">${lee}</p>`;
 }
-const Flotan = ({ m }) => html`<div class="flotan" aria-hidden="true">${m.caras.map(c => html`<span key=${c.n} style=${`left:${c.x}%`}>${CARAS[c.k]}<small>${m.nom(c.id)}</small></span>`)}</div>`;
+const Flotan = ({ m }) => html`<div class="flotan" aria-hidden="true">${m.caras.map(c => html`<span key=${c.n} style=${`left:${c.x}%`}>${CARAS[c.k]}${m.nom(c.id) && html`<small>${m.nom(c.id)}</small>`}</span>`)}</div>`;
 
 /** Tabla de posiciones y leyenda del tablero, para el menú. */
 export const Tabla = ({ m, quitar }) => { const t = m.v.tab, l = Q.clasificacion(t); return html`<table class="tabla"><thead><tr><th>Va así</th><th>Hechos</th><th>Pasó</th><th>Tragos</th>${quitar && html`<th><span class="solo-lector">Quitar</span></th>`}</tr></thead><tbody>${l.flatMap((c, i) => c.ids.map(id => { const p = m.persona(id); return p && html`<tr><td>${i + 1}<${Peon} c=${c}/>${p.nombre}${t.cel.includes(id) ? I.celular : ''}</td><td>${p.hechos}</td><td>${p.pasadas}</td><td>${p.tragos}</td>${quitar && html`<td>${m.v.gente.length > 2 && html`<button aria-label=${`Quitar a ${p.nombre}`} onClick=${toca(() => quitar(id))}>${I.cerrar}</button>`}</td>`}</tr>`; }))}</tbody></table>`; };
 export const Leyenda = ({ m }) => { const hay = new Set([...m.v.tab.casillas, 'subida', 'meta', 'carcel']); return html`<ul class="leyenda">${Object.entries(CASILLAS).filter(([k]) => hay.has(k)).map(([k, c]) => html`<li><${Casilla} tipo=${k} color="#d6452b"/><span><b>${c.nombre}</b>${c.nota}</span></li>`)}</ul>`; };
 export const Vigor = ({ v, quitaRegla, quitaMal }) => (v.reglas.length + v.males.length) > 0 && html`<h3>En vigor</h3><ul class="vigor">${v.reglas.map((x, i) => html`<li><span><b>Todos:</b> ${x}</span>${quitaRegla && html`<button aria-label="Quitar regla" onClick=${toca(() => quitaRegla(i))}>${I.cerrar}</button>`}</li>`)}${v.males.map((x, i) => html`<li><span><b>${v.gente.find(p => p.id === x.id)?.nombre}:</b> ${x.texto} <small>${x.quedan} ${x.quedan === 1 ? 'turno' : 'turnos'}</small></span>${quitaMal && html`<button aria-label="Quitar maldición" onClick=${toca(() => quitaMal(i))}>${I.cerrar}</button>`}</li>`)}</ul>`;
+/** Encargo que solo ve su dueño. Se cobra cuando lo cumple: elige quién bebe por no darse cuenta. */
+export function Mision({ m, cierra }) {
+  const o = m.v?.mision; if (!o) return null; const cobra = a => { cierra(); m.hacer({ k: 'mision', id: m.v.yo, a }, true); };
+  return html`<div class="velo" onClick=${ev => ev.target === ev.currentTarget && cierra()}><section class="panel secreta"><header>${I.sobre}<h2>Tu misión secreta</h2><${Redondo} icono="cerrar" nombre="Cerrar" onClick=${cierra}/></header><p class="deseo">${o.x}</p>
+    ${o.lista ? html`<p class="nota">Si ya la cumpliste, cóbrala: elige quién bebe por no darse cuenta. Te llega otra.</p><div class="fichas">${m.v.gente.filter(p => p.id !== m.v.yo).map(p => html`<button class="fi" onClick=${toca(() => cobra(p.id))}><${Moneda} p=${p}/>${p.nombre}</button>`)}</div>` : html`<p class="nota">Solo la ves tú, que no se te note. En dos turnos se puede cobrar.</p>`}</section></div>`;
+}

@@ -1,5 +1,6 @@
 // Efectos sintetizados: no hay archivos de audio ni licencias de por medio.
-let ax, sal, ruido; export const estado = { sonido: true, vibra: true };
+let ax, sal, ruido; // mudo: en los celulares invitados, mientras juega otra persona
+export const estado = { sonido: true, vibra: true, mudo: false };
 function abrir() {
   if (!ax) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; ax = new A(); const c = ax.createDynamicsCompressor(); c.threshold.value = -14; sal = ax.createGain(); sal.gain.value = .8; sal.connect(c).connect(ax.destination); ruido = ax.createBuffer(1, ax.sampleRate * 2, ax.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   if (ax.state === 'suspended') ax.resume(); return true;
@@ -21,6 +22,7 @@ const FX = {
 };
 const VIBRA = { toque: '8', cae: '28', voltea: '12,40,20', tic: '6', campana: '30', brindis: '40,50,40', arde: '60', explota: '0,500,80,300', gong: '90', pulso: '10', dados: '0,20,60,20,60,20,60,30', paso: '5', come: '0,70,50,120', celda: '35', gloria: '0,40,60,40,60,160', turno: '0,90,70,90', voto: '10' };
 export function sonar(n, x) {
+  if (estado.mudo && n !== 'toque') return;
   if (estado.vibra && VIBRA[n]) try { window.Native ? window.Native.vibrar(VIBRA[n]) : navigator.vibrate?.(VIBRA[n].split(',').map(Number)); } catch { /* sin vibración */ }
   if (estado.sonido && FX[n]) try { abrir() && FX[n](x); } catch { /* sin audio */ }
 }
