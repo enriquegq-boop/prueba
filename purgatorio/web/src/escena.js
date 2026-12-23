@@ -36,8 +36,11 @@ export class Escena {
     this.fondo = new Fondos(r); s.add(this.fondo.malla); this.fuego = new T.PointLight('#ff6a1e', 60, 14, 1.6); this.fuego.position.set(0, -20, -2.5); s.add(this.fuego);
     this.custodia(); this.mazos(); this.cartaActiva(); this.particulas();
     this.salas = {}; this.margen = { arriba: 100, abajo: 200 }; this.borde = { a: 0, b: 0 }; this.medir();
-    let ult = performance.now(), lento = 0, n = 0;
-    const vuelta = ahora => { requestAnimationFrame(vuelta); if (document.hidden) { ult = ahora; return; } const dt = Math.min(.1, (ahora - ult) / 1000); if (n++ > 30 && dt > .03) { if (++lento > 45 && this.dpr > .8) { this.dpr = Math.max(.8, this.dpr - .4); r.setPixelRatio(this.dpr); this.medir(); lento = 0; } } else lento = Math.max(0, lento - .5); ult = ahora; if (!this.manual) this.paso(dt); };
+    // Si va lento, baja la nitidez. Si ni al mínimo mejora, el freno es otro (como el ahorro de batería, que deja 30 cuadros): la devuelve y ya no la toca
+    let ult = performance.now(), lento = 0, n = 0, media = .016, antes = null; const nitidez = d => { this.dpr = d; r.setPixelRatio(d); this.medir(); lento = 0; };
+    const vuelta = ahora => { requestAnimationFrame(vuelta); if (document.hidden) { ult = ahora; return; } const tarda = (ahora - ult) / 1000, dt = Math.min(.1, tarda); ult = ahora; if (n++ > 30) { media += (Math.min(1, tarda) - media) * .06; lento = dt > .03 ? lento + 1 : Math.max(0, lento - .5); }
+      if (lento > 45 && antes !== false) { if (this.dpr > .8) { antes ||= { d: this.dpr, m: media }; nitidez(Math.max(.8, this.dpr - .4)); } else if (antes) { if (media > antes.m * .85) nitidez(antes.d); antes = false; } }
+      if (!this.manual) this.paso(dt); };
     requestAnimationFrame(vuelta); addEventListener('resize', () => this.medir());
     addEventListener('deviceorientation', e => { if (e.gamma == null || this.calma) return; const g = this.giro ||= { b: e.beta, g: e.gamma }; g.b += (e.beta - g.b) * .02; g.g += (e.gamma - g.g) * .02; this.inclina.mx = lim((e.gamma - g.g) / 25, -1, 1); this.inclina.my = lim((e.beta - g.b) / 25, -1, 1); });
   }

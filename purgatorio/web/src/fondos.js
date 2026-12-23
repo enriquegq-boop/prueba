@@ -32,7 +32,7 @@ vec3 dia(){
   if(acu.a<.99){k=en(-20.); sobre(lam(banco,vec2((k.x+t*.02)*1.45+13.,(k.y-1.4)*1.45+2.6),12.2,2.6,la.y));}
   if(acu.a<.99){k=en(-22.); float b=smoothstep(-2.2,-4.,k.y); if(b>0.)sobre(vec4(mix(vec3(.70,.78,.80),vec3(.90,.92,.92),ru(vec2(k.x*.017+t*.002,k.y*.04+.7))),1.)*b); sobre(lam(sierra,k,5.2,-4.2,la.w));} // al pie, la bruma del valle
   c=acu.rgb+c*(1.-acu.a);
-  float a=atan(r.x,-r.y),h=ru(vec2(a*.31,.2+t*.0025))*ru(vec2(a*.77+.4,.63-t*.0035)); // haces de luz entre las nubes
+  float a=atan(r.x,-r.y),h=textureLod(lava,vec2(a*.31831,.2+t*.0025),4.).b*textureLod(lava,vec2(a*.79577+.4,.63-t*.0035),4.).b; // haces de luz entre las nubes: dan la vuelta completa sin corte
   return c+vec3(1.,.95,.80)*smoothstep(.17,.42,h)*smoothstep(38.,8.,d)*.34*smoothstep(-1.,9.,y)*(1.-c);
 }
 vec3 noche(float Zl,vec2 L){
@@ -64,10 +64,11 @@ export const lavas = { lava: { value: null }, ve: { value: 0 } };
 
 const PLANO = { suelo: ['la', 'x', -3.5], banco: ['la', 'y', -6], nubes: ['la', 'z', -9], sierra: ['la', 'w', -22], monte: ['lb', 'x', -12, 12], cueva: ['lb', 'y', -7], cuerno: ['lb', 'w', -2.2, 7.2] };
 const TELA = ['madera', 'roca', 'copo']; // fotos para objetos: van derechas, en color y sin multiplicar
+const BITMAP = self.createImageBitmap && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent); // en iPhone todavía confunde la transparencia
 const baja = async (u, k = 3) => { try { const r = await fetch(u); if (!r.ok) throw Error(u); return await r.blob(); } catch (x) { if (!k) throw x; await new Promise(s => setTimeout(s, 900)); return baja(u, k - 1); } }; // si la red falla, insiste
 async function abre(nombre, chico) {
   const o = TELA.includes(nombre) ? { premultiplyAlpha: 'none' } : {}, b = await baja(`fondos/${nombre}.webp?${LISTA[nombre]}`);
-  if (self.createImageBitmap) { let m = await createImageBitmap(b, o); if (chico) { const w = m.width >> 1, h = m.height >> 1; m.close(); m = await createImageBitmap(b, { ...o, resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' }); } return m; }
+  if (BITMAP) try { let m = await createImageBitmap(b, o); if (chico) { const w = m.width >> 1, h = m.height >> 1; m.close(); m = await createImageBitmap(b, { ...o, resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' }); } return m; } catch { /* de la otra forma */ }
   const m = new Image(); m.src = URL.createObjectURL(b); try { await m.decode(); } finally { URL.revokeObjectURL(m.src); } return m;
 }
 
