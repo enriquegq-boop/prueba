@@ -1,0 +1,21 @@
+{
+  "name": "stickers-con-sonido",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bot de WhatsApp que convierte vídeos en stickers con sonido dentro de un grupo",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js",
+    "build": "node construir.js"
+  },
+  "dependencies": {
+    "baileys": "7.3.0",
+    "pino": "^9.6.0",
+    "qrcode-terminal": "0.12.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

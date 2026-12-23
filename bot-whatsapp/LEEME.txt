@@ -1,0 +1,49 @@
+STICKERS CON SONIDO - bot de WhatsApp
+=====================================
+
+Mandas un vídeo al grupo y el bot lo devuelve como sticker animado con su sonido.
+El bot crea el grupo solo y te da el enlace para invitar a quien quieras.
+
+ANTES DE EMPEZAR
+- Usa un número secundario para el bot. WhatsApp no permite bots no oficiales y
+  puede bloquear el número que los use.
+- El bot funciona mientras el móvil o el PC donde lo abras esté encendido y con
+  internet.
+
+EN ANDROID
+1. Instala Termux desde https://f-droid.org/packages/com.termux/
+   (la versión de Google Play puede dar problemas).
+2. Descarga stickers-con-sonido.zip en la carpeta Descargas.
+3. Abre Termux, escribe esto y acepta el permiso de archivos:
+     termux-setup-storage
+4. Después pega esto:
+     pkg install -y unzip && unzip -o ~/storage/downloads/stickers-con-sonido.zip -d ~ && bash ~/stickers-con-sonido/iniciar.sh
+5. En Ajustes > Aplicaciones > Termux > Batería, elige "Sin restricciones".
+Para volver a abrirlo otro día:  bash ~/stickers-con-sonido/iniciar.sh
+
+EN WINDOWS
+1. Descomprime el zip.
+2. Doble clic en INICIAR-Windows.bat. La primera vez instala Node.js y ffmpeg;
+   cuando te lo diga, ciérralo y ábrelo otra vez.
+
+LA PRIMERA VEZ
+1. Te pide el número del bot, tu número y el nombre del grupo.
+2. Te da un código de 8 letras. En el WhatsApp del bot: Dispositivos vinculados >
+   Vincular un dispositivo > Vincular con número de teléfono, y lo escribes.
+3. Crea el grupo, te mete como admin y muestra el enlace de invitación
+   (también queda guardado en datos/enlace.txt).
+
+EN EL GRUPO
+- Manda un vídeo: ⏳ lo está haciendo, ✅ listo, ✂️ listo pero solo con los
+  primeros 10 segundos, ❌ no ha podido.
+- Pie de vídeo "recortar": llena todo el cuadrado en vez de dejar bordes.
+- !enlace   enlace de invitación
+- !ayuda    instrucciones
+- !activar  (solo tú) escrito en otro grupo donde esté el bot, lo pasa a ese grupo
+
+SI ALGO FALLA
+- No se oye o no se ve el sticker: actualiza WhatsApp. Los stickers con sonido son
+  recientes y no han llegado a todo el mundo.
+- Quieres que cree otro grupo o cambiar tus respuestas: borra datos/ajustes.json.
+- Quieres vincular otra cuenta: borra la carpeta datos entera.
+- No compartas la carpeta datos: da acceso al WhatsApp del bot.
