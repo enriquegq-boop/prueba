@@ -43,6 +43,13 @@ El parqués se puede jugar en un solo celular o en varios que estén en la misma
 - Si a alguien se le corta la señal, vuelve solo a su lugar. Mientras tanto su turno se juega en el celular principal.
 - El servidor solo se abre cuando alguien toca «Cada quien con su celular». Atiende direcciones locales, pide el código de la sala y limita tamaño y ritmo de los mensajes.
 
+## En iPhone
+
+En `docs/`, en la raíz del repositorio, queda una versión web que se instala desde Safari con «Agregar a inicio». Funciona sin internet, guarda la partida y se actualiza sola. GitHub Pages la publica en https://enriquegq-boop.github.io/prueba/ (Settings, Pages, esta rama y la carpeta `/docs`).
+
+- Trae todos los juegos en un solo celular. La sala para varios celulares la abre la app de Android, porque un navegador no puede hacer de servidor; los iPhone entran escaneando el código.
+- Hace falta iOS 15 o más nuevo. No vibra: Safari no lo permite.
+
 ## Cuidados que el código garantiza
 
 - Los besos, el contacto, la ropa y el celular se permiten por separado.
@@ -73,6 +80,7 @@ Hace falta Node 20, Java 17, Gradle 8.14 y el SDK de Android. Deja el APK en `di
 - `web/src/mesa.js`: pantallas del parqués, iguales en todos los celulares
 - `web/src/sala.js`: quién juega desde dónde y qué se le permite, sin saber de redes
 - `web/src/invitado.js`: la página que abren los demás
+- `web/src/web.js` y `web/instalable`: lo propio de la versión para iPhone. `WEB=1 node build.mjs` la deja en `docs/`
 - `android`: la app que lo envuelve. `Servidor.kt` reparte la página y los mensajes en la red local
 
 Usa three.js, Preact, htm y uqr (MIT / Apache 2.0), las tipografías Grenze, Grenze Gotisch y Alegreya Sans (SIL OFL 1.1) y grabaciones, fotos y escaneos de dominio público (CC0), detallados en `web/sonidos/ORIGEN.md` y `web/fondos/ORIGEN.md`.

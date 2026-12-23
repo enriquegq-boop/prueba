@@ -6,9 +6,10 @@ const AFINADO = new Set(['dados', 'voltea', 'redoble', 'gloria', 'sombra', 'gong
 const GOLPE = 2.59, LAZO = { mecha: 3, roza: 2.1 }; // segundo en que cae el golpe final del redoble; cuánto dura cada sonido que se repite
 let ax, sal, demora = 0; const tomas = {}, ultima = {}, vivos = {}; // mudo: en los celulares invitados, mientras juega otra persona
 export const estado = { sonido: true, vibra: true, mudo: false };
+// En iPhone, «ambient» deja sonar a la vez la música que tengan puesta; y tras una llamada el estado queda en «interrupted»
 function abrir() {
-  if (!ax) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; ax = new A(); const c = ax.createDynamicsCompressor(); c.threshold.value = -9; c.ratio.value = 5; sal = ax.createGain(); sal.connect(c).connect(ax.destination); carga().catch(() => { /* sin sonidos se juega igual */ }); }
-  if (ax.state === 'suspended') ax.resume(); return true;
+  if (!ax) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; ax = new A(); try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* no se puede elegir */ } const c = ax.createDynamicsCompressor(); c.threshold.value = -9; c.ratio.value = 5; sal = ax.createGain(); sal.connect(c).connect(ax.destination); carga().catch(() => { /* sin sonidos se juega igual */ }); }
+  if (ax.state !== 'running') ax.resume(); return true;
 }
 async function carga() {
   const r = await fetch('sonidos.bin?' + VERSION); if (!r.ok) return; const d = await r.arrayBuffer(), abre = ([a, n]) => new Promise((si, no) => { ax.decodeAudioData(d.slice(a, a + n), si, no); });
