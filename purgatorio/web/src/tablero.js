@@ -188,7 +188,7 @@ export class Tablero {
     await this.esc.anim(2, (_, q) => { const r = brinco(q), g = q * TAU * 1.5; o.position.set(lerp(a.x, b.x, q) + Math.sin(g) * r * .9, lerp(a.y, b.y, q) + r * 4.2, lerp(a.z, b.z, q) + Math.cos(g) * r * .9); o.rotation.y = g * 2; h.opacity = .14 + r * .6; }, E.lin); o.rotation.set(0, 0, 0); h.opacity = .14; o.scale.setScalar(.85); this.chispa(b, '#ffe9a0', 10, .8, .55); this.esc.sonar('campana');
   }
   /** Lluvia de papelitos sobre el tablero. */
-  fiesta() { const m = this.confeti; m.v = Array.from({ length: m.count }, () => ({ p: V(CX + (Math.random() - .5) * 16, 9 + Math.random() * 12, 4 + Math.random() * 6), v: V((Math.random() - .5) * 2, -2.2 - Math.random() * 2.6, 0), g: Math.random() * TAU, w: 3 + Math.random() * 7 })); m.visible = true; m.vida = 7; this.esc.sonar('gloria'); this.esc.sonar('fiesta'); }
+  fiesta() { const m = this.confeti; m.v = Array.from({ length: m.count }, () => ({ p: V(CX + (Math.random() - .5) * 16, 9 + Math.random() * 12, 4 + Math.random() * 6), v: V((Math.random() - .5) * 2, -2.2 - Math.random() * 2.6, 0), g: Math.random() * TAU, w: 3 + Math.random() * 7 })); m.visible = true; m.vida = 7; this.esc.sonar('fiesta'); }
 
   paso(dt, t) {
     if (!this.g.visible || !this.m) return; const e = this.esc, q = e.calma ? 0 : 1; this.lava.value = t * q; this.base.rotation.x = this.incl; this.giro.rotation.y = this.vuelta; this.base.position.y = Math.sin(t * .9) * .07 * q; this.base.rotation.z = Math.sin(t * .6) * .006 * q + e.inclina.x * .03; this.sol.rotation.y = t * .1 * q;
