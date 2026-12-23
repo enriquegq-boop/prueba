@@ -46,7 +46,7 @@ function barajar(e, m) {
 
 /** Prepara el tablero sobre la noche en curso. Conserva tragos y puntos si ya se venía jugando otra cosa. */
 export function montar(e) {
-  if (!e.partida) J.empezar(e); const P = e.partida, g = repartir(e), C = g.length, N = brazos(C), m = medida(N), cel = P.tab?.cel || [], F = Math.min(e.ajustes.fichas || 1, TOPE[N]); P.modo = 'parques';
+  if (!e.partida) J.empezar(e); const P = e.partida, g = repartir(e), C = g.length, N = brazos(C), m = medida(N), cel = (P.tab?.cel || []).filter(id => J.persona(e, id)), F = Math.min(e.ajustes.fichas || 1, TOPE[N]); P.modo = 'parques';
   const usados = [], figuras = [], pedidas = e.jugadores.map(p => p.figura); const casas = g.map((ids, i) => {
     const l = ids.map(id => J.persona(e, id)); let color = l[0].color; if (usados.includes(color)) color = J.COLORES.find(c => !usados.includes(c) && !e.jugadores.some(p => p.color === c)) || J.COLORES.find(c => !usados.includes(c)); usados.push(color);
     let fig = l.find(p => p.figura != null && !figuras.includes(p.figura))?.figura; if (fig == null) fig = OCHO.find(x => !figuras.includes(x) && !pedidas.includes(x)) ?? OCHO.find(x => !figuras.includes(x)); figuras.push(fig);
@@ -120,7 +120,9 @@ function llegar(e, fx) {
   t.podio.push(t.turno); t.repite = false; if (t.podio.length > 1) return t.casas.length - t.podio.length < 2 ? cerrar(e, fx) : abrir(e, { t: 'reparte', n: J.cantidad(3, e.ajustes.fuerza), porque: 'podio' }, fx);
   const l = [...DESEOS]; const tres = [0, 1].map(() => l.splice(Math.floor(J.suerte() * l.length), 1)[0]).map(x => J.rellenar(x, e.ajustes.fuerza)); return abrir(e, { t: 'victoria', k: t.turno, ids: [...casa(t).ids], deseos: [...tres, LIBRE], deseo: null }, fx, { f: 'victoria', k: t.turno });
 }
-function cerrar(e, fx) { const t = e.partida.tab; t.fase = 'fin'; t.ev = null; t.ops = []; t.repite = false; t.s++; fx.push({ f: 'podio' }); return fx; }
+/** Con la partida terminada el turno ya no pasa: si se fue quien lo tenía, queda en alguien que sigue. */
+function asentar(e) { const t = e.partida.tab; if (!casa(t)) t.turno = t.casas[0].k; ubicar(e); }
+function cerrar(e, fx) { const t = e.partida.tab; asentar(e); t.fase = 'fin'; t.ev = null; t.ops = []; t.repite = false; t.s++; fx.push({ f: 'podio' }); return fx; }
 
 /** Orden de llegada: primero quien ya subió, después quien va más adelante. */
 export function clasificacion(t) {
@@ -204,12 +206,12 @@ const HACER = {
     J.aplicar(e, ev.c); const fx = [{ f: 'guarda', bien: ev.c.tipo !== 'maldicion' }]; if (ev.c.tipo !== 'agua') return pasarTurno(e, fx); t.ev = null; t.fase = 'tirar'; t.s++; return fx;
   },
   votar(e, t, a, puede, quien) {
-    const ev = t.ev; if (!ev?.votos || !a.v || typeof a.v !== 'object') return null; const vale = x => x === null || (ev.t === 'nunca' ? x === 0 || x === 1 : ev.t === 'duelo' ? ev.ids.includes(x) : !!J.persona(e, x)); let n = 0;
+    const ev = t.ev; if (!ev?.votan || !a.v || typeof a.v !== 'object') return null; const vale = x => x === null || (ev.t === 'nunca' ? x === 0 || x === 1 : ev.t === 'duelo' ? ev.ids.includes(x) : !!J.persona(e, x)); let n = 0;
     for (const [id, x] of Object.entries(a.v)) if (ev.votan.includes(id) && !(id in ev.votos) && puede([id]) && vale(x)) { ev.votos[id] = x; n++; } if (!n) return null; if (quien !== '*') ev.red = true;
     return ev.votan.every(i => i in ev.votos) ? contar(e, []) : [];
   },
   /** No esperar a quien falta por votar. */
-  revelar(e, t, a, puede) { const ev = t.ev; if (!ev?.votos || !puede([ev.id]) || !Object.keys(ev.votos).length) return null; return contar(e, []); },
+  revelar(e, t, a, puede) { const ev = t.ev; if (!ev?.votan || !puede([ev.id]) || !Object.keys(ev.votos).length) return null; return contar(e, []); },
   encender(e, t, a, puede) {
     const ev = t.ev; if (ev?.t !== 'bomba' || ev.paso !== 'lista' || !puede([ev.id])) return null; ev.paso = 'ardiendo'; ev.dura = 16 + J.suerte() * 30; ev.tiene = ev.red ? ev.id : null; t.s++; return [{ f: 'arde' }];
   },
@@ -257,7 +259,7 @@ const rehacer = t => { if (t.fase === 'mover') { t.ops = opciones(t); t.s++; } }
 function sacarA(e, id) {
   const t = e.partida.tab, c = t.casas.find(x => x.ids.includes(id)), ev = t.ev, era = idTurno(t) === id, metido = ev && [ev.id, ev.a, ev.tiene, ev.c?.con, ev.c?.rival, ...(ev.ids || [])].includes(id), fx = [{ f: 'aviso', x: `${J.persona(e, id).nombre} sale del juego` }]; const pos = c.ids.indexOf(id), va = c.vez % c.ids.length;
   J.quitar(e, id); t.cel = t.cel.filter(i => i !== id); delete t.misiones[id]; c.ids.splice(pos, 1); if (c.ids.length) c.vez = pos < va ? va - 1 : va % c.ids.length; else { t.casas = t.casas.filter(x => x !== c); t.fichas = t.fichas.filter(f => f.k !== c.k); t.podio = t.podio.filter(k => k !== c.k); if (t.soplo?.k === c.k) t.soplo = null; fx.push({ f: 'reinicia' }); }
-  if (t.soplo?.id === id) t.soplo = null; if (t.fase === 'fin') return fx; if (t.casas.length < 2 || t.casas.length - t.podio.length < 1 || (t.podio.length && t.casas.length - t.podio.length < 2 && ev?.t !== 'victoria')) return cerrar(e, fx);
+  if (t.soplo?.id === id) t.soplo = null; if (t.fase === 'fin') { asentar(e); return fx; } if (t.casas.length < 2 || t.casas.length - t.podio.length < 1 || (t.podio.length && t.casas.length - t.podio.length < 2 && ev?.t !== 'victoria')) return cerrar(e, fx);
   if (era || metido) { t.ev = null; t.ops = []; t.repite = false; t.pares = 0; t.fase = 'tirar'; t.s++; fx.push({ f: 'guarda', bien: true }); if (casa(t) && !era && !t.podio.includes(t.turno)) { ubicar(e); return fx; } return tocaA(e, fx); }
   ubicar(e); rehacer(t); if (ev?.votan) { ev.votan = ev.votan.filter(i => i !== id); delete ev.votos[id]; for (const [i, x] of Object.entries(ev.votos)) if (x === id) ev.votos[i] = null; if (ev.votan.every(i => i in ev.votos)) return contar(e, fx); } if (ev?.lista) ev.lista = ev.lista.filter(x => x.id !== id); if (ev?.gente) ev.gente = ev.gente.filter(i => i !== id);
   return fx;
@@ -269,9 +271,9 @@ function meterA(e, p) {
   else { const usados = t.casas.map(c => c.color), figs = t.casas.map(c => c.figura); if (usados.includes(p.color)) p.color = J.COLORES.find(c => !usados.includes(c)); t.casas.push({ k: libre, ids: [p.id], color: p.color, figura: p.figura != null && !figs.includes(p.figura) ? p.figura : OCHO.find(x => !figs.includes(x)), vez: 0, comio: 0, presa: 0 }); t.casas.sort((a, b) => a.k - b.k); for (let i = 0; i < F; i++) t.fichas.push({ i: libre * 10 + i, k: libre, p: i ? -1 : 0 }); }
   ubicar(e); rehacer(t); return fx;
 }
-/** Si se agregó o quitó gente mientras se jugaba otra cosa, el tablero se pone al día. */
+/** Si se agregó o quitó gente mientras se jugaba otra cosa, el tablero se pone al día. Si ya no quedan dos casas, empieza otra partida. */
 export function conciliar(e) {
-  const t = e.partida.tab; for (const id of t.casas.flatMap(c => c.ids)) if (!J.persona(e, id)) { e.jugadores.push({ id, nombre: '' }); sacarA(e, id); }
+  const t = e.partida.tab; if (t.casas.filter(c => c.ids.some(id => J.persona(e, id))).length < 2) return montar(e); for (const id of t.casas.flatMap(c => c.ids)) if (!J.persona(e, id)) { e.jugadores.push({ id, nombre: '' }); sacarA(e, id); }
   const hay = t.casas.flatMap(c => c.ids); for (const p of e.jugadores.filter(q => !hay.includes(q.id))) { e.jugadores = e.jugadores.filter(q => q !== p); meterA(e, p); } ubicar(e);
 }
 

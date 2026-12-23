@@ -69,10 +69,22 @@ test('la bomba salta entre celulares y solo la suelta quien la tiene', () => {
 test('gente que entra y sale a media partida', () => {
   for (let s = 1; s <= 160; s++) {
     J.semilla(s); const e = mesa(3 + s % 8, { fichas: 1 + s % 2, duplas: s % 4 === 0 }); let nuevo = 0; hace(e, { k: 'cel', ids: e.jugadores.slice(2).map(p => p.id) });
-    for (let i = 0; i < 700; i++) { const z = J.suerte(); if (T(e).fase === 'fin') break; if (z < .03) { const id = uno(e.jugadores).id, n = e.jugadores.length, fx = hace(e, { k: 'quitar', id }); assert.ok(n > 2 ? fx && e.jugadores.length === n - 1 : fx === null); } else if (z < .06) hace(e, { k: 'entra', p: { id: 'x' + nuevo++, nombre: 'Nuevo', color: J.COLORES[0], sexo: 'm', bebe: true, contacto: true, pareja: null } }); else if (z < .08) hace(e, { k: 'saltar' }); else if (z < .1) hace(e, { k: 'soplar' }, uno(e.jugadores).id); else if (z < .12) { const id = uno(e.jugadores).id; hace(e, { k: 'mision', id, a: uno(e.jugadores).id }); } else { const a = jugada(e); if (a) hace(e, a); } if (T(e).fase !== 'fin') sano(e); }
+    for (let i = 0; i < 700; i++) { const z = J.suerte(); if (T(e).fase === 'fin') break; if (z < .03) { const id = uno(e.jugadores).id, n = e.jugadores.length, fx = hace(e, { k: 'quitar', id }); assert.ok(n > 2 ? fx && e.jugadores.length === n - 1 : fx === null); } else if (z < .06) hace(e, { k: 'entra', p: { id: 'x' + nuevo++, nombre: 'Nuevo', color: J.COLORES[0], sexo: 'm', bebe: true, contacto: true, pareja: null } }); else if (z < .08) hace(e, { k: 'saltar' }); else if (z < .1) hace(e, { k: 'soplar' }, uno(e.jugadores).id); else if (z < .12) { const id = uno(e.jugadores).id; hace(e, { k: 'mision', id, a: uno(e.jugadores).id }); } else { const a = jugada(e); if (a) hace(e, a); } sano(e); }
   }
 });
 
+test('cambiar la gente con la partida en pausa o terminada no la rompe', () => {
+  for (let s = 0; s < 60; s++) {
+    J.semilla(s); const e = mesa(4), t = T(e); if (s % 2) { t.fase = 'fin'; t.podio = t.casas.slice(1).map(c => c.k); } J.quitar(e, Q.idTurno(t)); Q.conciliar(e); sano(e); assert.equal(T(e), t, 'con dos casas o más, sigue la misma');
+    const f = mesa(3); T(f).cel = ['p0', 'p1']; for (const id of ['p0', 'p1', 'p2'].slice(0, 2 + s % 2)) J.quitar(f, id); for (const id of ['a', 'b']) f.jugadores.push({ id, nombre: id, color: '#123', sexo: 'm' }); const antes = T(f); Q.conciliar(f); sano(f); assert.notEqual(T(f), antes); assert.equal(T(f).fase, 'tirar'); assert.deepEqual(T(f).cel, []); Q.vista(f, 'a');
+  }
+});
+test('un voto que llega tarde no hace nada', () => {
+  const e = mesa(3), t = T(e); t.fase = 'evento'; t.ev = { t: 'bebe', id: Q.idTurno(t), lista: [], votos: { p0: 1 } }; assert.equal(hace(e, { k: 'votar', v: { p1: 1 } }, 'p1'), null); assert.equal(hace(e, { k: 'revelar' }, Q.idTurno(t)), null);
+});
+test('sacar a quien tiene el turno puede terminar la partida sin dejarla rota', () => {
+  for (let s = 0; s < 40; s++) { J.semilla(s); const e = mesa(4), t = T(e), yo = t.turno; t.podio = t.casas.filter(c => c.k !== yo).slice(0, 2).map(c => c.k); assert.ok(hace(e, { k: 'quitar', id: Q.idTurno(t) })); assert.equal(t.fase, 'fin'); sano(e); assert.ok(Q.vista(e, null) && Q.vista(e, e.jugadores[0].id) && Q.clasificacion(t).length === 3); }
+});
 test('si se jugó otra cosa y cambió la gente, el tablero se pone al día', () => {
   J.semilla(7); const e = mesa(4); J.quitar(e, 'p1'); e.jugadores.push({ id: 'z', nombre: 'Zoe', color: '#111', sexo: 'm' }); Q.conciliar(e); sano(e); assert.deepEqual(T(e).casas.flatMap(c => c.ids).sort(), ['p0', 'p2', 'p3', 'z']);
 });
