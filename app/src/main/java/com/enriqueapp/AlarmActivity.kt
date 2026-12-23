@@ -32,7 +32,7 @@ class AlarmActivity : Activity() {
         try {
             val w = WebHost(this, true) { plainChallenge("la interfaz se cerró") }
             host = w; w.onReady = { h.removeCallbacksAndMessages(null) }; setContentView(w.root)
-            h.postDelayed({ if (!w.ready) plainChallenge("la interfaz no cargó") }, if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) 120_000 else 15_000)
+            h.postDelayed({ if (!w.ready) plainChallenge("la interfaz no cargó") }, 20_000)
         } catch (e: Exception) { Log.w("EnriqueApp", e); plainChallenge("sin WebView") }
     }
 
