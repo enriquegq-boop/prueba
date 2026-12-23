@@ -174,7 +174,7 @@ async function compartir(t) { if (N) return N.compartir(t); try { if (navigator.
 const VACIA = { tipo: 'carta', mazo: 'infierno', nivel: 2, pregunta: '', reto: '', texto: '', tags: '' };
 function Muestra({ c, lado, gira }) {
   const a = useRef(), b = useRef(), fila = s => (s || '').replace(/\{j\}/g, e.jugadores[0]?.nombre || 'Alguien'); const mazo = c.tipo === 'carta' ? c.mazo : c.tipo === 'nunca' ? 'infierno' : 'tierra';
-  useLayoutEffect(() => { const id = requestAnimationFrame(() => { const p = (r, l, d) => { r.current?.replaceChildren(pintar(mazo, l, { propia: true, ...d })); }; if (c.tipo === 'carta') { p(a, 'pregunta', { titulo: 'Pregunta', texto: fila(c.pregunta) || 'Escribe tu pregunta' }); p(b, 'reto', { titulo: 'Reto', texto: fila(c.reto) || 'Escribe tu reto' }); } else { p(a, 'pregunta', { titulo: c.tipo === 'nunca' ? 'Yo nunca' : '¿Quién?', texto: c.texto || (c.tipo === 'nunca' ? 'Yo nunca he...' : '¿Quién es más capaz de...?') }); p(b, 'dorso', {}); } }); return () => cancelAnimationFrame(id); }, [c.tipo, c.mazo, c.pregunta, c.reto, c.texto]);
+  useLayoutEffect(() => { const id = requestAnimationFrame(() => { const p = (r, l, d) => { const n = r.current; if (n) { n.textContent = ''; n.appendChild(pintar(mazo, l, { propia: true, ...d })); } }; if (c.tipo === 'carta') { p(a, 'pregunta', { titulo: 'Pregunta', texto: fila(c.pregunta) || 'Escribe tu pregunta' }); p(b, 'reto', { titulo: 'Reto', texto: fila(c.reto) || 'Escribe tu reto' }); } else { p(a, 'pregunta', { titulo: c.tipo === 'nunca' ? 'Yo nunca' : '¿Quién?', texto: c.texto || (c.tipo === 'nunca' ? 'Yo nunca he...' : '¿Quién es más capaz de...?') }); p(b, 'dorso', {}); } }); return () => cancelAnimationFrame(id); }, [c.tipo, c.mazo, c.pregunta, c.reto, c.texto]);
   return html`<button class=${'muestra' + (lado === 'reto' ? ' vuelta' : '')} aria-label="Voltear la muestra" onClick=${() => { sonar('voltea'); gira(); }}><span ref=${a}/><span ref=${b}/></button>`;
 }
 function Cartas() {
@@ -203,6 +203,7 @@ function App() {
 
 // ───── Arranque
 const lienzo = document.getElementById('mundo');
+{ const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute'; d.append(document.createElement('i'), document.createElement('i')); document.body.append(d); if (!d.scrollHeight) document.documentElement.classList.add('sin-gap'); d.remove(); }
 window.PG = {
   insets(a, b) { document.documentElement.style.setProperty('--ia', a + 'px'); document.documentElement.style.setProperty('--ib', b + 'px'); if (esc) { esc.borde = { a, b }; margenes(U.f.carta); esc.medir(); } else this.pend = [a, b]; },
   atras() { if (U.hoja) { pon({ hoja: null }); return true; } if (!e.edad || U.pantalla === 'inicio') return false; if (U.pantalla === 'partida') pon({ hoja: 'menu' }); else if (U.pantalla === 'juicio') continuar(); else { const v = document.querySelector('.hoja header .red'); v ? v.click() : ir('inicio'); } return true; },
@@ -215,6 +216,6 @@ const suelta = () => { if (x0 == null) return; x0 = null; const c = U.f.carta, p
 lienzo.addEventListener('pointerup', suelta); lienzo.addEventListener('pointercancel', suelta);
 Promise.all(['600 60px Grenze', '700 60px Grenze', '500 26px Grenze', '600 60px "Grenze Gotisch"', '500 17px "Alegreya Sans"'].map(f => document.fonts.load(f, 'Añ¿'))).finally(() => {
   try { esc = new Escena(lienzo, sonar); } catch (x) { document.body.textContent = 'Este teléfono no pudo abrir los gráficos 3D. Actualiza «Android System WebView» en Play Store y vuelve a entrar.'; console.error(x); N?.listo(); return; }
-  esc.alMedir = () => pinta(); window.esc = esc; if (PG.pend) PG.insets(...PG.pend); else PG.insets(0, 0); render(html`<${App}/>`, document.getElementById('app')); ir('inicio'); esc.medir(); Object.assign(esc.vista, esc.encuadre('portada')); requestAnimationFrame(() => requestAnimationFrame(() => N?.listo()));
+  esc.alMedir = () => pinta(); window.esc = esc; if (PG.pend) PG.insets(...PG.pend); else PG.insets(0, 0); render(html`<${App}/>`, document.getElementById('app')); esc.donde = 'portada'; esc.medir(); ir('inicio'); requestAnimationFrame(() => requestAnimationFrame(() => N?.listo()));
 });
 if (location.hash === '#prueba') window.T3 = { U, J, get e() { return e; }, cambia, ir, comenzar, continuar, turno, sacar, especial, con, juzgar, pon };

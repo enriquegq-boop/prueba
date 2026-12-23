@@ -8,6 +8,8 @@ export const TINTA = {
 export const ORO = '#dca63c';
 const P = d => new Path2D(d);
 const TAU = Math.PI * 2;
+// Los visores web anteriores a 2022 no traen roundRect
+const redondo = (c, x, y, w, h, r) => { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 
 /** Emblemas en un cuadro de 200×200 centrado en 0,0. */
 const EMBLEMA = {
@@ -39,7 +41,7 @@ export function emblema(c, reino, x, y, esc, color) {
 /** Todo lo dorado: marcos, esquinas y emblema. Se dibuja igual en color y en metal. */
 function dorado(c, reino, color, cara) {
   c.strokeStyle = c.fillStyle = color; c.lineJoin = 'round';
-  const marco = (m, g, r) => { c.lineWidth = g; c.beginPath(); c.roundRect(m, m, CW - 2 * m, CH - 2 * m, r); c.stroke(); };
+  const marco = (m, g, r) => { c.lineWidth = g; c.beginPath(); redondo(c, m, m, CW - 2 * m, CH - 2 * m, r); c.stroke(); };
   marco(24, 7, 30); marco(40, 2.5, 20);
   for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
     c.save(); c.translate(sx > 0 ? 40 : CW - 40, sy > 0 ? 40 : CH - 40); c.scale(sx, sy);

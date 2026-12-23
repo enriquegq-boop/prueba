@@ -54,7 +54,7 @@ export class Escena {
     this.cielo(); this.tierra(); this.infierno(); this.mazos(); this.cartaActiva(); this.particulas();
     this.salas = {}; this.margen = { arriba: 100, abajo: 200 }; this.borde = { a: 0, b: 0 }; this.medir();
     let ult = performance.now(), lento = 0, n = 0;
-    const vuelta = ahora => { requestAnimationFrame(vuelta); if (document.hidden) { ult = ahora; return; } const dt = Math.min(.05, (ahora - ult) / 1000); if (n++ > 30 && dt > .03) { if (++lento > 45 && this.dpr > 1) { this.dpr = Math.max(1, this.dpr - .4); r.setPixelRatio(this.dpr); this.medir(); lento = 0; } } else lento = Math.max(0, lento - .5); ult = ahora; if (!this.manual) this.paso(dt); };
+    const vuelta = ahora => { requestAnimationFrame(vuelta); if (document.hidden) { ult = ahora; return; } const dt = Math.min(.1, (ahora - ult) / 1000); if (n++ > 30 && dt > .03) { if (++lento > 45 && this.dpr > .8) { this.dpr = Math.max(.8, this.dpr - .4); r.setPixelRatio(this.dpr); this.medir(); lento = 0; } } else lento = Math.max(0, lento - .5); ult = ahora; if (!this.manual) this.paso(dt); };
     requestAnimationFrame(vuelta); addEventListener('resize', () => this.medir());
     addEventListener('deviceorientation', e => { if (e.gamma == null || this.calma) return; const g = this.giro ||= { b: e.beta, g: e.gamma }; g.b += (e.beta - g.b) * .02; g.g += (e.gamma - g.g) * .02; this.inclina.mx = lim((e.gamma - g.g) / 25, -1, 1); this.inclina.my = lim((e.beta - g.b) / 25, -1, 1); });
   }
@@ -180,7 +180,7 @@ export class Escena {
     const col = { cielo: ['#2f6fb5', '#fff3dc'], tierra: ['#23694b', '#fff3dc'], infierno: ['#a8141f', '#fff3dc'], oro: ['#e9b64b', '#4a1a0c'], crema: ['#fdf1d6', '#4a1a0c'], noche: ['#2a0a10', '#ffcf7a'], propia: ['#d9632f', '#fff3dc'] };
     const n = sectores.length, R = 512, c = document.createElement('canvas'); c.width = c.height = R * 2; const k = c.getContext('2d'); k.translate(R, R);
     sectores.forEach((s, i) => { const a = i / n * TAU - Math.PI / 2, b = a + TAU / n; k.beginPath(); k.moveTo(0, 0); k.arc(0, 0, R, a, b); k.closePath(); k.fillStyle = col[s.color][0]; k.fill(); k.strokeStyle = ORO; k.lineWidth = 5; k.stroke(); k.save(); k.rotate((a + b) / 2); k.fillStyle = col[s.color][1]; k.textAlign = 'right'; k.textBaseline = 'middle'; let t = Math.min(62, 780 / n); let txt = s.texto; do k.font = `600 ${t -= 1}px Grenze`; while (k.measureText(txt).width > 300 && t > 26); while (k.measureText(txt).width > 300) txt = txt.slice(0, -2).trimEnd() + '…'; k.fillText(txt, R - 44, 2); k.restore(); });
-    let g = this.salas.ruleta; if (!g) {
+    let g = this.salas.ruleta; if (g) g.visible = true; else {
       g = this.salas.ruleta = new T.Group(); g.position.set(40, .3, 0); const rueda = g.rueda = new T.Group();
       const borde = new T.Mesh(new T.TorusGeometry(5.55, .36, 18, 96), oro), aro = new T.Mesh(new T.TorusGeometry(1.35, .16, 12, 48), oro); aro.position.z = .32; const disco = g.disco = new T.Mesh(new T.CircleGeometry(5.4, 96), new T.MeshStandardMaterial({ roughness: .55, metalness: .05 })); disco.position.z = .26; const atras = new T.Mesh(new T.CylinderGeometry(5.5, 5.5, .5, 64).rotateX(Math.PI / 2), lam('#4a1a0c')); atras.position.z = 0;
       const cubo = new T.Mesh(new T.SphereGeometry(1.25, 32, 16).scale(1, 1, .42), new T.MeshStandardMaterial({ color: '#a8141f', roughness: .25, metalness: .3 })); cubo.position.z = .3; const e = document.createElement('canvas'); e.width = e.height = 256; emblema(e.getContext('2d'), 'infierno', 128, 134, 1, '#f3c766'); const sello = new T.Mesh(new T.CircleGeometry(.85, 32), new T.MeshBasicMaterial({ map: textura(e), transparent: true })); sello.position.z = .86;
@@ -214,6 +214,7 @@ export class Escena {
 
   // ───── Bomba
   bomba() {
+    if (this.salas.ruleta) this.salas.ruleta.visible = false; // comparten columna
     if (this.salas.bomba) { const g = this.salas.bomba; g.visible = true; g.mecha = 1; return; } const g = this.salas.bomba = new T.Group(); g.position.set(40, -13, 0); g.mecha = 1;
     const hierro = new T.MeshStandardMaterial({ color: '#2a2530', roughness: .3, metalness: .75 }), bola = new T.Mesh(new T.SphereGeometry(3, 48, 32), hierro), cuello = new T.Mesh(new T.CylinderGeometry(.85, .95, .9, 32), hierro); cuello.position.set(1.35, 2.85, 0); cuello.rotation.z = -.42; const aro = new T.Mesh(new T.TorusGeometry(.88, .12, 10, 32).rotateX(Math.PI / 2), oro); aro.position.set(1.52, 3.24, 0); aro.rotation.z = -.42;
     g.curva = new T.CatmullRomCurve3([[1.5, 3.2, 0], [2, 4.2, 0], [3, 4.5, .3], [3.6, 3.8, .4], [4.2, 4.2, .2]].map(p => new T.Vector3(...p))); g.cuerda = new T.Mesh(new T.TubeGeometry(g.curva, 60, .15, 8), new T.MeshStandardMaterial({ color: '#e3cf9d', roughness: .9 }));
