@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import * as J from '../src/juego.js'; import * as D from '../src/datos.js';
+import * as J from '../src/juego.js'; import * as D from '../src/datos.js'; import * as P from '../src/datos-panas.js';
 const mesa = (n = 5, a = {}) => { const e = J.nuevo(); Object.assign(e.ajustes, a); for (let i = 0; i < n; i++) e.jugadores.push({ id: 'p' + i, nombre: 'N' + i, color: '#000', bebe: true, contacto: true, pareja: null }); J.empezar(e); return e; };
 const listas = { ...Object.fromEntries(J.REINOS.flatMap(m => ['pregunta', 'reto'].map(l => [m + l, D.MAZOS[m][l]]))), nunca: D.NUNCA, quien: D.QUIEN, pacto: D.PACTOS, bomba: D.BOMBA };
 
@@ -67,4 +67,29 @@ test('juicio final', () => { const e = mesa(3); for (let i = 0; i < 9; i++) { J.
 
 test('el cronómetro entiende segundos y minutos', () => {
   for (const [t, s] of [['Aguanta 20 segundos.', 20], ['Un minuto a solas.', 60], ['Tienes dos minutos.', 120], ['Enciérrate durante 5 minutos.', 300], ['Bebe 3 tragos.', 0]]) assert.equal(J.segundos(t), s, t);
+});
+
+test('panas: textos cortos, sin repetir y sin nada atrevido', () => {
+  const l = [...J.REINOS.flatMap(m => [...P.PANAS[m].pregunta, ...P.PANAS[m].reto]), ...P.PACTOS, ...P.DUELOS], ya = new Set(Object.values(listas).flat().map(c => c[1].toLowerCase()));
+  assert.equal(new Set(l.map(c => c[1].toLowerCase())).size, l.length);
+  for (const [n, t, g] of l) { assert.equal(n, 1); assert.match(g, /^[phm][afr]?$/, t); assert.ok(t.length <= 115, `${t.length} ${t}`); assert.ok(!ya.has(t.toLowerCase())); assert.ok(!/\{(?!t[1-3]\}|[jkab]\})/.test(t), t); assert.ok(!/\bbes(a|o|os|ar)\b|sexy|sexo|desnud|sin ropa|cama|nalga|lengua|coquet|gem[ií]|calient|orgasm|excit/i.test(t), t); if (/abra[zc]|peine|peinado|espalda con espalda/i.test(t)) assert.match(g, /a/, t); }
+  for (const s of ['h', 'm']) for (const m of J.REINOS) for (const k of ['pregunta', 'reto']) assert.ok(P.PANAS[m][k].filter(c => c[2][0] === 'p' || c[2][0] === s).length >= 8);
+  for (const m of J.REINOS) for (const k of ['pregunta', 'reto']) for (const c of P.PANAS[m][k]) assert.ok(c[1].includes('{j}'), c[1]);
+});
+test('a un hombre le salen hombres y a una mujer mujeres, solo como panas, en todos los juegos', () => {
+  const con = (l, a = {}) => { const e = mesa(l.length, { atrevido: 4, ...a }); l.forEach((s, i) => { e.jugadores[i].sexo = s; }); return e; };
+  J.semilla(11); const suyos = { h: new Set(P.PACTOS.concat(P.DUELOS).filter(c => c[2][0] === 'm').map(c => c[1].slice(-30))), m: new Set(P.PACTOS.concat(P.DUELOS).filter(c => c[2][0] === 'h').map(c => c[1].slice(-30))) };
+  const cuenta = e => { const n = { carta: 0, total: 0, pacto: 0, duelo: 0, h: 0, m: 0 }, duelos = P.DUELOS.map(c => c[1]); for (let i = 0; i < 1500; i++) { const yo = J.actual(e), c = J.carta(e, J.REINOS[i % 3]);
+    for (const l of [c.pregunta, c.reto]) { n.total++; if (!l.titulo) continue; n.carta++; n[yo.sexo]++; const j = J.persona(e, l.con); assert.ok(J.panas(yo, j), l.texto); assert.equal(/amigas/.test(l.titulo), yo.sexo === 'm'); assert.ok(!/[bcq]/.test(l.tags)); if (/a/.test(l.tags)) assert.ok(yo.contacto !== false && j.contacto !== false && e.ajustes.contacto); if (l.y) assert.ok(J.panas(yo, J.persona(e, l.y))); }
+    const b = J.botella(e); if (/ de /.test(b.titulo)) { n.pacto++; assert.ok(J.panas(yo, J.persona(e, b.con))); for (const s of suyos[yo.sexo]) assert.ok(!b.texto.endsWith(s)); } const d = J.especial(e, 'duelo'); if (duelos.some(t => d.texto.endsWith(t))) { n.duelo++; assert.ok(J.panas(yo, J.persona(e, d.rival))); for (const s of suyos[yo.sexo]) assert.ok(!d.texto.endsWith(s)); } J.siguiente(e); } return n; };
+  const mixta = cuenta(con(['h', 'm', 'h', 'm', 'h'])); assert.ok(mixta.carta / mixta.total > .2 && mixta.carta / mixta.total < .45 && mixta.h > 200 && mixta.m > 100 && mixta.pacto > 50 && mixta.duelo > 50, JSON.stringify(mixta));
+  assert.ok(cuenta(con(['h', 'h', 'h', 'h'])).carta > 900); assert.ok(cuenta(con(['h', 'h', 'h', 'h'], { contacto: false, celular: false })).carta > 900);
+  const z = con(['h', 'h', 'm', 'h']); z.jugadores[1].contacto = false; assert.ok(cuenta(z).carta > 300);
+  const s = cuenta(con(['h', 'm'])); assert.equal(s.carta + s.pacto + s.duelo, 0); assert.ok(!J.hayPanas(con(['h', 'm', 'x', 'x'])) && J.hayPanas(con(['h', 'm', 'h'])));
+  const p = con(['h', 'h', 'm']); J.emparejar(p, 'p0', 'p1'); assert.equal(cuenta(p).carta, 0);
+});
+test('entre dos hombres o dos mujeres ningún duelo sale subido de tono', () => {
+  J.semilla(12); const e = mesa(3, { atrevido: 4 }), subidos = D.DUELOS.filter(c => c[0] > 1).map(c => c[1]); let otros = 0; ['h', 'h', 'm'].forEach((s, i) => { e.jugadores[i].sexo = s; });
+  for (let i = 0; i < 1500; i++) { const d = J.especial(e, 'duelo'), hay = subidos.some(t => d.texto.endsWith(t)); if (J.panas(J.actual(e), J.persona(e, d.rival))) assert.ok(!hay, d.texto); else otros += hay; J.siguiente(e); } assert.ok(otros > 100);
+  assert.equal(J.rellenar('{a} y {b} brindan.', 1, { a: 'Mateo', b: 'Icar' }), 'Mateo e Icar brindan.'); assert.equal(J.rellenar('{a} y {b} brindan.', 1, { a: 'Icar', b: 'Mateo' }), 'Icar y Mateo brindan.');
 });

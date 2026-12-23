@@ -265,9 +265,9 @@ const HACER = {
   },
   otra(e, t, a, puede) {
     const ev = t.ev; if (!ev || !puede(ev.ids || [ev.id])) return null;
-    if (ev.t === 'carta' && ev.c.lado === 'reto' && /[bcrq]/.test(ev.c.reto.tags)) { ev.c = ev.grupo ? E.juntos(e, ev.ids, casa(t).nombre) : como(e, ev.id, () => J.carta(e, ev.c.mazo)); t.s++; return [{ f: 'guarda', bien: true }, { f: 'carta', c: ev.c }]; }
-    if (ev.t === 'dilema' && /[bcrq]/.test(ev.c.tags)) return enEquipo(e, 'dilema', [{ f: 'guarda', bien: true }]);
-    if (ev.t === 'pacto' && /[bcrq]/.test(ev.c.tags)) return abrir(e, { t: 'botella', gente: e.jugadores.map(p => p.id) }, [{ f: 'guarda', bien: true }]); return null;
+    if (ev.t === 'carta' && ev.c.lado === 'reto' && /[bcrqa]/.test(ev.c.reto.tags)) { ev.c = ev.grupo ? E.juntos(e, ev.ids, casa(t).nombre) : como(e, ev.id, () => J.carta(e, ev.c.mazo)); t.s++; return [{ f: 'guarda', bien: true }, { f: 'carta', c: ev.c }]; }
+    if (ev.t === 'dilema' && /[bcrqa]/.test(ev.c.tags)) return enEquipo(e, 'dilema', [{ f: 'guarda', bien: true }]);
+    if (ev.t === 'pacto' && /[bcrqa]/.test(ev.c.tags)) return abrir(e, { t: 'botella', gente: e.jugadores.map(p => p.id) }, [{ f: 'guarda', bien: true }]); return null;
   },
   cumplir(e, t, a, puede) {
     const ev = t.ev; if (ev?.t !== 'carta' || !puede(ev.ids || [ev.id])) return null; for (const id of ev.ids || [ev.id]) como(e, id, () => J.cumplir(e, ev.c)); const fx = [{ f: 'guarda', bien: true, fue: ev.c.lado === 'reto' ? 'cumple' : '' }];

@@ -1,5 +1,6 @@
 // Contenido para jugar en equipos. Mismas etiquetas que datos.js, y una más: j, hace falta un jurado (gente de otro equipo)
 // {x}: con quién le toca a quien se sacrifique. La carta no lo dice: sale el nombre cuando el equipo ya decidió
+// p: con alguien de su mismo sexo, de amigos (ver datos-panas.js)
 // {uno}: «uno de ustedes» · {todos}: «los dos», «los tres»... · {equipo}: cómo se llama el equipo
 const q = (nivel, lista) => lista.map(x => Array.isArray(x) ? [nivel, ...x] : [nivel, x, '']);
 
@@ -24,6 +25,13 @@ export const SACRIFICIOS = [
     ['deja que otro equipo le escriba un mensaje a quien quiera desde su celular', 'f'],
     'sostiene un vaso lleno en la cabeza durante 2 minutos. Si lo riega, bebe {t2}',
     'dice qué piensa de verdad de cada persona de la mesa, en una sola frase por cabeza',
+    ['recibe 20 segundos de burlas de {x} sin defenderse ni reírse', 'p'],
+    ['imita la voz y los gestos de {x} hasta su próximo turno', 'p'],
+    ['narra como comentarista deportivo todo lo que haga {x} hasta su próximo turno', 'p'],
+    ['saluda a {x} como si llevaran 20 años sin verse, con llanto incluido', 'p'],
+    ['le canta a {x} una canción de despecho con la mano en el pecho', 'p'],
+    ['deja que {x} le escriba un estado de burla y no lo borra hasta mañana', 'pf'],
+    ['deja que {x} le ponga un apodo y toda la mesa lo usa esta noche', 'p'],
   ]),
   ...q(2, [
     ['le escribe a su ex «anoche soñé contigo» y lee la respuesta cuando llegue', 'f'],

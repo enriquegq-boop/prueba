@@ -6,7 +6,7 @@ import { Tablero } from './tablero.js'; import { sonar, estado as SON } from './
 import { Boton, Redondo, Moneda, Casilla, Peon, Reloj, Hoja, toca, sonarCarta, sonarTragos, sonarFue } from './piezas.js';
 
 export const CARAS = ['😂', '🔥', '😱', '👏', '🍻', '💀'];
-const firma = c => c.mazo + (c.texto || c.pregunta.texto + c.reto.texto), delicado = x => /[bcrq]/.test(x);
+const firma = c => c.mazo + (c.texto || c.pregunta.texto + c.reto.texto), delicado = x => /[bcrqa]/.test(x);
 const SIEMPRE = ['aviso', 'arde', 'podio', 'reinicia']; // efectos que no se saltan ni con prisa: dejan algo cambiado
 const DE_EQUIPO = ['dilema', 'traicion', 'mente'], junta = ev => ev && (DE_EQUIPO.includes(ev.t) || (ev.t === 'carta' && !!ev.grupo)); // momentos que juega un equipo entero
 const SALAS = { ruleta: 'ruleta', botella: 'botella', bomba: 'bomba' };

@@ -47,6 +47,7 @@ El parqués se puede jugar en un solo celular o en varios que estén en la misma
 
 - Los besos, el contacto, la ropa y el celular se permiten por separado.
 - Cada persona entra como hombre o mujer, y los besos, el contacto y el coqueteo dirigidos a alguien solo salen entre quienes combinan. Por defecto, hombre con mujer; se cambia por persona.
+- Entre hombres y entre mujeres salen retos de amigos, para reírse y burlarse, sin coqueteo ni besos.
 - A quien no acepta contacto nunca le toca un reto así, ni como protagonista ni como compañía. El contacto de quien tiene pareja queda en la pareja.
 - Los retos de besos, contacto o ropa se cambian sin castigo.
 - Nadie recibe más de seis sorbos de golpe, y hay rondas de agua según los turnos jugados.
@@ -63,7 +64,7 @@ Hace falta Node 20, Java 17, Gradle 8.14 y el SDK de Android. Deja el APK en `di
 
 ## Estructura
 
-- `web/src/datos.js` y `datos-equipos.js`: preguntas, retos y demás textos
+- `web/src/datos.js`, `datos-equipos.js` y `datos-panas.js`: preguntas, retos y demás textos
 - `web/src/juego.js`, `parques.js` y `equipos.js`: reglas, sin interfaz
 - `web/src/sonido.js`: qué suena y cuándo. Las grabaciones están en `web/sonidos`, con su origen y la receta que las corta
 - `web/src/escena.js`, `tablero.js`, `casillas.js` y `cartas.js`: mundo 3D, tablero del parqués y dibujo de las cartas
