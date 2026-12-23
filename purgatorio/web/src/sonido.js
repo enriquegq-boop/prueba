@@ -20,10 +20,11 @@ const FX = {
   gloria: () => { [[523, 0], [659, .13], [784, .26], [1047, .39], [1319, .52]].forEach(([f, t]) => { nota(f, .9, { v: .16, t }); nota(f / 2, .9, { v: .1, tipo: 'triangle', t }); }); soplo(1.4, 700, 5200, { v: .12 }); }, turno: () => { nota(659, .4, { v: .2 }); nota(988, .7, { v: .18, t: .13 }); }, voto: () => { nota(740, .07, { v: .14, tipo: 'triangle', f2: 880 }); },
   gong: () => { [[98, .5], [147, .22], [233, .12], [311, .08]].forEach(([f, v]) => nota(f, 2.4, { v, a: .02 })); },
 };
+// Alterna vibración y pausa. Un cero al principio es la espera que pide Android; el navegador empieza ya vibrando
 const VIBRA = { toque: '8', cae: '28', voltea: '12,40,20', tic: '6', campana: '30', brindis: '40,50,40', arde: '60', explota: '0,500,80,300', gong: '90', pulso: '10', dados: '0,20,60,20,60,20,60,30', paso: '5', come: '0,70,50,120', celda: '35', gloria: '0,40,60,40,60,160', turno: '0,90,70,90', voto: '10' };
 export function sonar(n, x) {
   if (estado.mudo && n !== 'toque') return;
-  if (estado.vibra && VIBRA[n]) try { window.Native ? window.Native.vibrar(VIBRA[n]) : navigator.vibrate?.(VIBRA[n].split(',').map(Number)); } catch { /* sin vibración */ }
+  if (estado.vibra && VIBRA[n]) try { window.Native ? window.Native.vibrar(VIBRA[n]) : navigator.vibrate?.(VIBRA[n].replace(/^0,/, '').split(',').map(Number)); } catch { /* sin vibración */ }
   if (estado.sonido && FX[n]) try { abrir() && FX[n](x); } catch { /* sin audio */ }
 }
 export const callar = si => { if (ax) si ? ax.suspend() : ax.resume(); };

@@ -120,7 +120,7 @@ class Servidor(private val leer: (String) -> InputStream, private val oye: Oyent
         }
         private fun byte() = ent.read().also { if (it < 0) throw EOFException() }
         private fun lee() {
-            c.soTimeout = 25_000; val texto = ByteArrayOutputStream(); var fichas = 60.0; var antes = System.nanoTime()
+            c.soTimeout = 14_000; val texto = ByteArrayOutputStream(); var fichas = 60.0; var antes = System.nanoTime()
             while (!fuera.get()) {
                 val a = byte(); val b = byte(); val op = a and 15; val fin = a and 128 != 0; if (a and 112 != 0 || b and 128 == 0) return
                 val n = when (val x = b and 127) { 126 -> (byte() shl 8) or byte(); 127 -> return; else -> x }; if (n > tope || texto.size() + n > tope) return

@@ -7,6 +7,7 @@ import { Boton, Redondo, Moneda, Casilla, Peon, Reloj, Hoja, toca, juntar } from
 
 export const CARAS = ['😂', '🔥', '😱', '👏', '🍻', '💀'];
 const firma = c => c.mazo + (c.texto || c.pregunta.texto + c.reto.texto), delicado = x => /[bcrq]/.test(x);
+const SIEMPRE = ['aviso', 'arde', 'podio', 'reinicia']; // efectos que no se saltan ni con prisa: dejan algo cambiado
 const SALAS = { ruleta: 'ruleta', botella: 'botella', bomba: 'bomba' };
 let serie = 0;
 
@@ -32,8 +33,10 @@ export class Mesa {
   async bombea() {
     if (this.anda || !this.cola.length || !this.viva) return; this.anda = true; this.pinta();
     while (this.cola.length && this.viva) {
-      const { fx, v } = this.cola.shift(), prisa = this.cola.length > 2 || document.hidden, antes = this.v;
-      for (const f of fx) { if (!this.viva) return; this.calla(f, v); if (!prisa || f.f === 'aviso') try { await EFECTO[f.f]?.call(this, f, v); } catch (x) { console.error(x); } }
+      let { fx, v } = this.cola.shift(); const prisa = this.cola.length > 2 || document.hidden, antes = this.v;
+      // Muy atrasado, como al volver de otra app: de todo lo que falta solo se muestra cómo quedó
+      if (prisa && this.cola.length) { fx = [fx, ...this.cola.map(x => x.fx)].flat(); v = this.cola.pop().v; this.cola = []; }
+      for (const f of fx) { if (!this.viva) return; this.calla(f, v); if (!prisa || SIEMPRE.includes(f.f)) try { await EFECTO[f.f]?.call(this, f, v); } catch (x) { console.error(x); } }
       if (!this.viva) return; SON.mudo = false; this.v = v; this.nueva(antes); this.calla(); try { await this.asienta(prisa); } catch (x) { console.error(x); }
     }
     SON.mudo = false; this.anda = false; this.pinta();
