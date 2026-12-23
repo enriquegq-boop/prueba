@@ -6,7 +6,7 @@ const listas = { ...Object.fromEntries(J.REINOS.flatMap(m => ['pregunta', 'reto'
 test('contenido: niveles, etiquetas y sin repetidos', () => {
   const todo = [];
   for (const [k, l] of Object.entries(listas)) for (const n of [1, 2, 3, 4]) assert.ok(l.filter(c => c[0] === n).length >= 6, `${k} nivel ${n}`);
-  for (const l of Object.values(listas)) for (const [n, t, g] of l) { assert.match(g || '', /^[bcrfqt]*$/); assert.ok(t.length <= 135, t); assert.ok(!/\{(?!t[1-3]\}|[jkab]\})/.test(t), t); todo.push(t.toLowerCase()); }
+  for (const l of Object.values(listas)) for (const [n, t, g] of l) { assert.match(g || '', /^[bcrfqt]*$/); assert.ok(t.length <= 115, t); assert.ok(!/\{(?!t[1-3]\}|[jkab]\})/.test(t), t); todo.push(t.toLowerCase()); }
   assert.equal(new Set(todo).size, todo.length);
   // Todo reto que habla de besar, morder o tocar a alguien lleva su etiqueta
   for (const m of J.REINOS) for (const [, t, g] of D.MAZOS[m].reto) if (/\{j\}/.test(t) && /(un beso|beso de|besa a|bésa|besos|labios|lengua|chup|muerde|muérdele|nalgada|abraza|piernas de|encima de|al oído|el cuello de|ombligo|a solas)/i.test(t)) assert.match(g, /[bc]/, t);

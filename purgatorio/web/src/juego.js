@@ -18,7 +18,7 @@ export const rellenar = (texto, fuerza, quien = {}) => texto
   .replace(/\{t(\d)\}/g, (_, n) => tragos(cantidad(+n, fuerza)))
   .replace(/\{([jkab])\}/g, (_, c) => quien[c] || 'alguien');
 /** Segundos que pide un reto, para ofrecer el cronómetro. */
-export const segundos = t => { const m = t.match(/(\d+) segundos/); return m ? +m[1] : /[Uu]n minuto/.test(t) ? 60 : 0; };
+export const segundos = t => { const m = t.match(/(\d+) segundos/); return m ? +m[1] : /[Uu]n minuto/.test(t) ? 60 : /[Dd]os minutos/.test(t) ? 120 : 0; };
 
 const permitido = (tags, a) => !(tags.includes('b') && !a.besos) && !(tags.includes('c') && !a.contacto) && !(tags.includes('r') && !a.ropa) && !(tags.includes('f') && !a.celular);
 const cercania = tags => /[bc]/.test(tags), dirigida = tags => /[bcq]/.test(tags);
