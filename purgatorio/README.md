@@ -18,7 +18,8 @@ Hay cuatro niveles de atrevimiento, cuatro de fuerza (incluido sin alcohol), car
 
 ## Cuidados que el código garantiza
 
-- Los besos, el contacto, la ropa y el celular se permiten por separado; besos y ropa vienen apagados.
+- Los besos, el contacto, la ropa y el celular se permiten por separado.
+- Cada persona entra como hombre o mujer, y los besos, el contacto y el coqueteo dirigidos a alguien solo salen entre quienes combinan. Por defecto, hombre con mujer; se cambia por persona.
 - A quien no acepta contacto nunca le toca un reto así, ni como protagonista ni como compañía. El contacto de quien tiene pareja queda en la pareja.
 - Los retos de besos, contacto o ropa se cambian sin castigo.
 - Nadie recibe más de seis sorbos de golpe, y hay rondas de agua según los turnos jugados.

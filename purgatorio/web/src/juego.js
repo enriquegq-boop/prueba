@@ -3,7 +3,7 @@ import { MAZOS, NUNCA, QUIEN, PACTOS, BOMBA, MALDICIONES, MANDAMIENTOS, DUELOS, 
 
 export const COLORES = ['#d6452b', '#2d6fb8', '#e0a021', '#2f8a5b', '#c2487f', '#6b4fb0', '#17898c', '#a8602c', '#5b6b2a', '#34487a', '#b8362f', '#8a7a52'];
 export const REINOS = ['cielo', 'tierra', 'infierno'];
-export const AJUSTES = { modo: 'cartas', atrevido: 2, fuerza: 2, contacto: true, besos: false, ropa: false, celular: true, sorpresas: true, parejas: true, cara: 'destino', soloPropias: false, sonido: true, vibra: true };
+export const AJUSTES = { modo: 'cartas', atrevido: 3, fuerza: 2, contacto: true, besos: true, ropa: true, celular: true, sorpresas: true, parejas: true, cara: 'destino', soloPropias: false, sonido: true, vibra: true };
 export const nuevo = () => ({ v: 1, edad: false, jugadores: [], ajustes: { ...AJUSTES }, propias: [], ruleta: [], vistos: {}, partida: null });
 
 let azar = Math.random;
@@ -21,14 +21,20 @@ export const rellenar = (texto, fuerza, quien = {}) => texto
 export const segundos = t => { const m = t.match(/(\d+) segundos/); return m ? +m[1] : /[Uu]n minuto/.test(t) ? 60 : 0; };
 
 const permitido = (tags, a) => !(tags.includes('b') && !a.besos) && !(tags.includes('c') && !a.contacto) && !(tags.includes('r') && !a.ropa) && !(tags.includes('f') && !a.celular);
-const cercania = tags => /[bc]/.test(tags);
+const cercania = tags => /[bc]/.test(tags), dirigida = tags => /[bcq]/.test(tags);
 
-/** Con quién puede tocarle a alguien un reto de contacto: respeta límites personales y parejas. */
+/** Con quién le tocan besos, contacto y coqueteo: «h», «m» o «t» (quien sea). Si no lo eligió, con el otro sexo. */
+export const gusto = p => p.gusto || (p.sexo === 'h' ? 'm' : p.sexo === 'm' ? 'h' : 't');
+const acepta = (a, b) => gusto(a) === 't' || gusto(a) === b.sexo;
+export const combinan = (a, b) => a.pareja === b.id || (acepta(a, b) && acepta(b, a));
+export const hayQuimica = e => e.jugadores.some((a, i) => e.jugadores.some((b, j) => j > i && combinan(a, b)));
+
+/** Con quién puede tocarle a alguien un reto dirigido: respeta límites personales, parejas y con quién quiere cada persona. */
 export function candidatos(e, yo, tags) {
   const otros = e.jugadores.filter(p => p.id !== yo.id);
-  if (!cercania(tags)) return otros;
-  if (yo.contacto === false) return [];
-  const libres = otros.filter(p => p.contacto !== false);
+  if (!dirigida(tags)) return otros;
+  if (cercania(tags) && yo.contacto === false) return [];
+  const libres = otros.filter(p => combinan(yo, p) && !(cercania(tags) && p.contacto === false));
   if (!e.ajustes.parejas) return libres;
   return yo.pareja ? libres.filter(p => p.id === yo.pareja) : libres.filter(p => !p.pareja);
 }
@@ -36,7 +42,9 @@ export function candidatos(e, yo, tags) {
 /** Saca una entrada sin repetir hasta agotar el mazo. Pesan más las del nivel elegido. */
 function sacar(e, clave, lista, cabe = () => true) {
   const max = e.ajustes.atrevido;
-  const pool = lista.filter(c => c.nivel <= max && permitido(c.tags, e.ajustes) && cabe(c));
+  let pool = lista.filter(c => c.nivel <= max && permitido(c.tags, e.ajustes) && cabe(c));
+  // El infierno no baja el tono: solo da cartas del nivel elegido y del anterior, mientras queden suficientes
+  if (clave.startsWith('infierno')) { const fuertes = pool.filter(c => c.propia || c.nivel >= max - 1); if (fuertes.length >= 8) pool = fuertes; }
   if (!pool.length) return null;
   const vistos = new Set(e.vistos[clave] || []);
   let quedan = pool.filter(c => !vistos.has(c.id));
@@ -57,26 +65,31 @@ function propias(e, tipo, mazo, lado) {
 }
 /** Une el contenido de la app con el propio; con «solo mis cartas» usa las propias si las hay. */
 const mezcla = (e, clave, mias) => e.ajustes.soloPropias && mias.length ? mias : [...FIJAS[clave], ...mias];
+/** Si ninguna carta propia sirve ahora (por nivel o por límites), se usa el mazo de la app. */
+const tomar = (e, clave, mias, cabe) => sacar(e, clave, mezcla(e, clave, mias), cabe) || sacar(e, clave, FIJAS[clave], cabe);
 export const contar = e => REINOS.reduce((s, m) => s + FIJAS[m + 'pregunta'].length + FIJAS[m + 'reto'].length, 0) + FIJAS.nunca.length + FIJAS.quien.length + FIJAS.pacto.length + FIJAS.bomba.length + e.propias.length;
 
 export const actual = e => e.jugadores[e.partida.turno % e.jugadores.length];
 export const persona = (e, id) => e.jugadores.find(p => p.id === id);
 
+/** Terceras personas posibles para {k}, una vez elegida {j}. */
+const terceras = (gente, j, tags) => gente.filter(p => p.id !== j?.id && (!tags.includes('t') || combinan(j, p)));
 function dirigir(e, yo, c) {
-  const gente = [...candidatos(e, yo, c.tags)], j = gente.length ? uno(gente) : null, resto = e.jugadores.filter(p => p.id !== yo.id && p.id !== j?.id), k = resto.length ? uno(resto) : null;
+  let gente = candidatos(e, yo, c.tags); if (/\{k\}/.test(c.texto)) gente = gente.filter(p => terceras(gente, p, c.tags).length);
+  const j = gente.length ? uno(gente) : null, resto = terceras(gente, j, c.tags), k = resto.length ? uno(resto) : null;
   return { texto: rellenar(c.texto, e.ajustes.fuerza, { j: j?.nombre, k: k?.nombre }), nivel: c.nivel, tags: c.tags, propia: !!c.propia, con: /\{j\}/.test(c.texto) ? j?.id : null };
 }
 export function carta(e, mazo) {
-  const yo = actual(e), cabe = c => (!/\{j\}/.test(c.texto) || candidatos(e, yo, c.tags).length > 0) && (!cercania(c.tags) || yo.contacto !== false) && (!/\{k\}/.test(c.texto) || e.jugadores.length > 2);
-  const lado = l => dirigir(e, yo, sacar(e, mazo + l, mezcla(e, mazo + l, propias(e, 'carta', mazo, l)), cabe));
+  const yo = actual(e), cabe = c => { const g = candidatos(e, yo, c.tags); return ((!/\{j\}/.test(c.texto) && !dirigida(c.tags)) || g.length > 0) && (!/\{k\}/.test(c.texto) || g.some(p => terceras(g, p, c.tags).length)); };
+  const lado = l => dirigir(e, yo, tomar(e, mazo + l, propias(e, 'carta', mazo, l), cabe));
   return { clase: 'carta', mazo, pregunta: lado('pregunta'), reto: lado('reto'), lado: azar() < .5 ? 'pregunta' : 'reto', volteada: false };
 }
 
 const TITULOS = { maldicion: 'Maldición', mandamiento: 'Mandamiento', milagro: 'Milagro', duelo: 'Duelo', todos: 'Toda la mesa', agua: 'Agua bendita' };
 const DE = { maldicion: 'infierno', mandamiento: 'tierra', milagro: 'cielo', duelo: 'infierno', todos: 'tierra', agua: 'cielo' };
-const TEXTOS = { maldicion: MALDICIONES, mandamiento: MANDAMIENTOS, milagro: MILAGROS, duelo: DUELOS, todos: TODOS, agua: AGUA };
+const TEXTOS = { maldicion: base(MALDICIONES), mandamiento: base(MANDAMIENTOS), milagro: base(MILAGROS), duelo: base(DUELOS), todos: base(TODOS), agua: base(AGUA) };
 export function especial(e, tipo) {
-  const yo = actual(e), clave = 'x' + tipo, lista = TEXTOS[tipo].map((t, i) => ({ id: i, nivel: 1, texto: t, tags: '' })), c = sacar(e, clave, lista);
+  const yo = actual(e), clave = 'x' + tipo, lista = TEXTOS[tipo], c = sacar(e, clave, lista);
   const rival = uno(e.jugadores.filter(p => p.id !== yo.id)), otro = e.jugadores.filter(p => p.id !== yo.id && p.id !== rival.id);
   const texto = rellenar(c.texto, e.ajustes.fuerza, { j: tipo === 'duelo' ? (otro.length ? uno(otro).nombre : 'alguien famoso') : rival.nombre });
   return { clase: 'especial', tipo, mazo: DE[tipo], titulo: TITULOS[tipo], texto: tipo === 'duelo' ? `${yo.nombre} contra ${rival.nombre}. ${texto}` : texto, rival: tipo === 'duelo' ? rival.id : null };
@@ -87,12 +100,12 @@ export const sorpresa = (e, mazo) => {
   return uno({ cielo: ['milagro', 'todos', 'milagro'], tierra: ['mandamiento', 'todos', 'duelo'], infierno: ['maldicion', 'duelo', 'maldicion'] }[mazo]);
 };
 
-export const nunca = e => { const c = sacar(e, 'nunca', mezcla(e, 'nunca', propias(e, 'nunca', null, 'texto'))); return { clase: 'nunca', mazo: 'infierno', titulo: 'Yo nunca', texto: `Yo nunca ${c.texto.replace(/^yo nunca\s+/i, '').replace(/\.$/, '')}.`, propia: !!c.propia }; };
-export const quien = e => { const c = sacar(e, 'quien', mezcla(e, 'quien', propias(e, 'quien', null, 'texto'))); return { clase: 'quien', mazo: 'tierra', titulo: '¿Quién?', texto: `¿Quién es más capaz de ${c.texto.replace(/^(¿?quién es más (capaz de|probable que)\s+)/i, '').replace(/[.?]+$/, '')}?`, propia: !!c.propia }; };
+export const nunca = e => { const c = tomar(e, 'nunca', propias(e, 'nunca', null, 'texto')); return { clase: 'nunca', mazo: 'infierno', titulo: 'Yo nunca', texto: `Yo nunca ${c.texto.replace(/^yo nunca\s+/i, '').replace(/\.$/, '')}.`, propia: !!c.propia }; };
+export const quien = e => { const c = tomar(e, 'quien', propias(e, 'quien', null, 'texto')); return { clase: 'quien', mazo: 'tierra', titulo: '¿Quién?', texto: `¿Quién es más capaz de ${c.texto.replace(/^(¿?quién es más (capaz de|probable que)\s+)/i, '').replace(/[.?]+$/, '')}?`, propia: !!c.propia }; };
 export const bomba = e => sacar(e, 'bomba', FIJAS.bomba).texto;
 export function botella(e) {
   const yo = actual(e), b = uno(e.jugadores.filter(p => p.id !== yo.id));
-  const ok = candidatos(e, yo, 'c').some(p => p.id === b.id), c = sacar(e, 'pacto', FIJAS.pacto, c => ok || !cercania(c.tags));
+  const c = sacar(e, 'pacto', FIJAS.pacto, c => candidatos(e, yo, c.tags).some(p => p.id === b.id));
   return { clase: 'pacto', mazo: c.nivel > 2 ? 'infierno' : 'tierra', titulo: 'Pacto', texto: rellenar(c.texto, e.ajustes.fuerza, { a: yo.nombre, b: b.nombre }), tags: c.tags, con: b.id };
 }
 export const sectores = e => [...SECTORES, ...e.ruleta.map(r => ({ id: 'propia', texto: r, color: 'propia' }))].map(s => ({ ...s, texto: rellenar(s.texto, e.ajustes.fuerza) }));
@@ -161,7 +174,7 @@ export function importar(e, texto) {
   const firma = c => [c.tipo, c.mazo, c.pregunta, c.reto, c.texto].join('|'), hay = new Set(e.propias.map(firma)); let n = 0;
   for (const c of l.slice(0, 500)) {
     if (!['carta', 'nunca', 'quien'].includes(c?.tipo)) continue;
-    const x = { id: nuevoId(), tipo: c.tipo, nivel: Math.min(4, Math.max(1, Math.round(c.nivel) || 1)), tags: /^[bcrf]*$/.test(c.tags || '') ? c.tags || '' : '' };
+    const x = { id: nuevoId(), tipo: c.tipo, nivel: Math.min(4, Math.max(1, Math.round(c.nivel) || 1)), tags: /^[bcrfq]*$/.test(c.tags || '') ? c.tags || '' : '' };
     if (c.tipo === 'carta') { x.mazo = REINOS.includes(c.mazo) ? c.mazo : 'tierra'; x.pregunta = LIMPIO(c.pregunta); x.reto = LIMPIO(c.reto); if (!x.pregunta && !x.reto) continue; } else if (!(x.texto = LIMPIO(c.texto))) continue;
     if (hay.has(firma(x))) continue; hay.add(firma(x)); e.propias.push(x); n++;
   }

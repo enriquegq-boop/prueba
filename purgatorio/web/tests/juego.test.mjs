@@ -6,10 +6,10 @@ const listas = { ...Object.fromEntries(J.REINOS.flatMap(m => ['pregunta', 'reto'
 test('contenido: niveles, etiquetas y sin repetidos', () => {
   const todo = [];
   for (const [k, l] of Object.entries(listas)) for (const n of [1, 2, 3, 4]) assert.ok(l.filter(c => c[0] === n).length >= 6, `${k} nivel ${n}`);
-  for (const l of Object.values(listas)) for (const [n, t, g] of l) { assert.match(g || '', /^[bcrf]*$/); assert.ok(t.length <= 130, t); assert.ok(!/\{(?!t[1-3]\}|[jkab]\})/.test(t), t); todo.push(t.toLowerCase()); }
+  for (const l of Object.values(listas)) for (const [n, t, g] of l) { assert.match(g || '', /^[bcrfqt]*$/); assert.ok(t.length <= 135, t); assert.ok(!/\{(?!t[1-3]\}|[jkab]\})/.test(t), t); todo.push(t.toLowerCase()); }
   assert.equal(new Set(todo).size, todo.length);
   // Todo reto que habla de besar, morder o tocar a alguien lleva su etiqueta
-  for (const m of J.REINOS) for (const [, t, g] of D.MAZOS[m].reto) if (/\{j\}/.test(t) && /(un beso|beso de|besa a|muérdele|masaje|abraza|piernas de|al oído|susúrrale)/i.test(t)) assert.match(g, /[bc]/, t);
+  for (const m of J.REINOS) for (const [, t, g] of D.MAZOS[m].reto) if (/\{j\}/.test(t) && /(un beso|beso de|besa a|bésa|besos|labios|lengua|chup|muerde|muérdele|nalgada|abraza|piernas de|encima de|al oído|el cuello de|ombligo|a solas)/i.test(t)) assert.match(g, /[bc]/, t);
 });
 test('ninguna carta sale con marcas sin rellenar ni repite antes de agotarse', () => {
   J.semilla(7);
@@ -27,6 +27,24 @@ test('los límites se respetan siempre', () => {
     J.siguiente(e); }
   for (const [quita, tag] of [['besos', 'b'], ['contacto', 'c'], ['ropa', 'r'], ['celular', 'f']]) { const x = mesa(4, { atrevido: 4, besos: true, ropa: true, [quita]: false }); for (let i = 0; i < 600; i++) { assert.ok(!J.carta(x, J.REINOS[i % 3]).reto.tags.includes(tag)); J.siguiente(x); } }
 });
+test('los especiales siguen el nivel y no repiten texto', () => {
+  const l = [D.MALDICIONES, D.MANDAMIENTOS, D.DUELOS, D.TODOS, D.MILAGROS, D.AGUA].flat(); assert.equal(new Set(l.map(c => c[1])).size, l.length);
+  J.semilla(9); const e = mesa(4, { atrevido: 1 }), suaves = l.filter(c => c[0] === 1).length; assert.ok(suaves > 20);
+  for (let i = 0; i < 400; i++) for (const t of ['maldicion', 'mandamiento', 'duelo', 'todos']) { const x = J.especial(e, t).texto; assert.ok(!/[{}]|undefined|orgasmo|porno|gemid|sexual/i.test(x), x); }
+});
+test('el infierno siempre pega fuerte', () => { J.semilla(4); for (const atrevido of [2, 3, 4]) { const e = mesa(5, { atrevido }); for (let i = 0; i < 300; i++) { const c = J.carta(e, 'infierno'); assert.ok(c.pregunta.nivel >= atrevido - 1 && c.reto.nivel >= atrevido - 1); J.siguiente(e); } } });
+test('un reto de tres respeta los límites de la tercera persona', () => { J.semilla(6); const e = mesa(4, { atrevido: 4 }); e.jugadores[3].contacto = false; let n = 0; for (let i = 0; i < 4000; i++) { const yo = J.actual(e), r = J.carta(e, 'infierno').reto; if (/^Beso de tres/.test(r.texto)) { n++; assert.ok(yo.id !== 'p3' && !r.texto.includes('N3')); } J.siguiente(e); } assert.ok(n > 10); });
+test('besos, contacto y coqueteo solo entre quienes combinan', () => {
+  J.semilla(8); const con = (l, a = {}) => { const e = mesa(l.length, { atrevido: 4, ...a }); l.forEach((s, i) => { e.jugadores[i].sexo = s; }); return e; };
+  const CALIENTE = /(bes[ao]|besar|nalgada|encima de|lengua|muerde|chup|coquet|desp[ie]rt|postre|sexy|en la cama|permiso|elevador|hasta el amanecer|lo más sucio|porno|decisión de tus manos|a solas con)[^.]*N\d|N\d[^.]*(te haga un chupetón|en la cama)/i;
+  const ve = (e, vueltas = 1500) => { let n = 0; for (let i = 0; i < vueltas; i++) { const yo = J.actual(e); for (const l of [J.carta(e, J.REINOS[i % 3]).pregunta, J.carta(e, J.REINOS[i % 3]).reto, J.botella(e)]) { const otro = l.con && J.persona(e, l.con); if (/[bcqt]/.test(l.tags)) { n++; if (otro) assert.ok(J.combinan(yo, otro), l.texto); } else if (otro && !J.combinan(yo, otro)) assert.ok(!CALIENTE.test(l.texto), l.texto); } J.siguiente(e); } return n; };
+  assert.equal(ve(con(['h', 'h', 'h', 'h'])), 0); assert.ok(!J.hayQuimica(con(['h', 'h']))); assert.ok(ve(con(['h', 'm', 'h', 'm', 'h'])) > 500);
+  const g = con(['h', 'h', 'm']); g.jugadores[0].gusto = g.jugadores[1].gusto = 'h'; assert.ok(ve(g) > 300); assert.ok(!J.combinan(g.jugadores[0], g.jugadores[2]));
+  const u = con(['h', 'h', 'm']); u.jugadores[0].gusto = 't'; assert.ok(!J.combinan(u.jugadores[0], u.jugadores[1]) && J.combinan(u.jugadores[0], u.jugadores[2]));
+  const p = con(['h', 'h', 'm']); J.emparejar(p, 'p0', 'p1'); assert.ok(J.candidatos(p, p.jugadores[0], 'b').every(x => x.id === 'p1') && J.candidatos(p, p.jugadores[0], 'b').length === 1);
+  const t = con(['h', 'm', 'm', 'h']); for (let i = 0; i < 3000; i++) { assert.ok(!/^Beso de tres/.test(J.carta(t, 'infierno').reto.texto)); J.siguiente(t); }
+});
+test('solo mis cartas: si ninguna sirve, usa las de la app', () => { const e = mesa(3, { soloPropias: true, atrevido: 1, besos: false }); e.propias.push({ id: 'a', tipo: 'carta', mazo: 'cielo', nivel: 4, pregunta: '', reto: 'x', tags: 'b' }, { id: 'b', tipo: 'nunca', nivel: 4, texto: 'z' }, { id: 'c', tipo: 'quien', nivel: 4, texto: 'z' }); assert.ok(J.carta(e, 'cielo').reto.texto.length > 5 && J.nunca(e).texto && J.quien(e).texto); });
 test('dos personas, una sin contacto: siempre hay carta', () => { J.semilla(1); const e = mesa(2, { atrevido: 4, besos: true, celular: false }); e.jugadores[1].contacto = false; for (let i = 0; i < 300; i++) { const c = J.carta(e, J.REINOS[i % 3]); assert.ok(c.reto.texto && !/alguien$/.test(c.reto.texto)); J.botella(e); J.siguiente(e); } });
 test('tragos: tope de seis, castigo sin alcohol y aviso de agua', () => {
   for (const f of [0, 1, 2, 3]) for (const b of [1, 2, 3]) assert.ok(J.cantidad(b, f) >= 1 && J.cantidad(b, f) <= 6);
