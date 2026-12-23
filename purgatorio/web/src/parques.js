@@ -397,5 +397,6 @@ export function vista(e, para) {
     ev.relevos = relevos(e, ev); ev.precio = sin ? 0 : J.cantidad(1, e.ajustes.fuerza);
   }
   const { misiones, ...tab } = t, mia = misiones[para];
-  return { yo: para || null, gente: e.jugadores.map(({ id, nombre }) => ({ id, nombre, color: t.casas.find(c => c.ids.includes(id))?.color, ...(({ hechos, pasadas, tragos, escudos, traiciones }) => ({ hechos, pasadas, tragos, escudos, traiciones }))(J.puntos(e, id)) })), tab: { ...tab, ev }, turno: idTurno(t), jugadas: P.jugadas, reglas: P.mandamientos, males: P.maldiciones, mision: mia ? { x: mia.x, lista: madura(e, mia) } : null };
+  // Va copiada: mientras la mesa anima, la partida puede seguir cambiando
+  return JSON.parse(JSON.stringify({ yo: para || null, gente: e.jugadores.map(({ id, nombre }) => ({ id, nombre, color: t.casas.find(c => c.ids.includes(id))?.color, ...(({ hechos, pasadas, tragos, escudos, traiciones }) => ({ hechos, pasadas, tragos, escudos, traiciones }))(J.puntos(e, id)) })), tab: { ...tab, ev }, turno: idTurno(t), jugadas: P.jugadas, reglas: P.mandamientos, males: P.maldiciones, mision: mia ? { x: mia.x, lista: madura(e, mia) } : null }));
 }

@@ -17,6 +17,23 @@ Juego para fiestas de mayores de 18, para Android. Un mundo 3D vertical con tres
 
 Hay cuatro niveles de atrevimiento, cuatro de fuerza (incluido sin alcohol), cartas propias que se comparten por mensaje, maldiciones, mandamientos, duelos, escudos y un juicio final.
 
+## El tablero crece con el grupo
+
+El parqués tiene un puesto por persona o por equipo, de 2 a 16. Con seis personas el tablero lleva seis brazos y seis cárceles; si alguien entra tarde le sale un brazo nuevo, y si se va, el suyo desaparece.
+
+## Equipos
+
+Desde cuatro personas se puede jugar en equipos de 2, 3 o 4 que comparten color y fichas. Se reparten parejos, se arman a mano o se revuelven, y quienes son pareja quedan juntos. Las piezas las mueve la persona del equipo a la que le toca, por turnos.
+
+- **Dilema**: el equipo decide quién hace el reto. Los demás beben a cambio. Si no se ponen de acuerdo, decide el diablo.
+- **Trato con el diablo**: un reto a cambio de un premio en el tablero, que se puede rechazar.
+- **Todos a una**: lo hace el equipo entero o nadie.
+- **Traición**: cada quien elige en secreto si es leal. Quien traiciona se salva y pagan los demás.
+- **Telepatía**: ganan si contestan lo mismo sin hablarse.
+- **Relevo**: en una carta normal, alguien del equipo puede hacer el reto a cambio de que beba quien se libra.
+
+Las casillas de equipo no ponen contacto obligado entre compañeros.
+
 ## Cada quien con su celular
 
 El parqués se puede jugar en un solo celular o en varios que estén en la misma red WiFi, o en la zona WiFi de quien crea la partida. Ese celular muestra un código QR y los demás lo escanean: entran desde el navegador, sin instalar nada y sin internet.
@@ -46,8 +63,9 @@ Hace falta Node 20, Java 17, Gradle 8.14 y el SDK de Android. Deja el APK en `di
 
 ## Estructura
 
-- `web/src/datos.js`: preguntas, retos y demás textos
-- `web/src/juego.js` y `parques.js`: reglas, sin interfaz
+- `web/src/datos.js` y `datos-equipos.js`: preguntas, retos y demás textos
+- `web/src/juego.js`, `parques.js` y `equipos.js`: reglas, sin interfaz
+- `web/src/sonido.js`: qué suena y cuándo. Las grabaciones están en `web/sonidos`, con su origen y la receta que las corta
 - `web/src/escena.js`, `tablero.js`, `casillas.js` y `cartas.js`: mundo 3D, tablero del parqués y dibujo de las cartas
 - `web/src/app.js`: pantallas del celular que crea la partida
 - `web/src/mesa.js`: pantallas del parqués, iguales en todos los celulares
@@ -55,4 +73,4 @@ Hace falta Node 20, Java 17, Gradle 8.14 y el SDK de Android. Deja el APK en `di
 - `web/src/invitado.js`: la página que abren los demás
 - `android`: la app que lo envuelve. `Servidor.kt` reparte la página y los mensajes en la red local
 
-Usa three.js, Preact, htm y uqr (MIT / Apache 2.0) y las tipografías Grenze, Grenze Gotisch y Alegreya Sans (SIL OFL 1.1).
+Usa three.js, Preact, htm y uqr (MIT / Apache 2.0), las tipografías Grenze, Grenze Gotisch y Alegreya Sans (SIL OFL 1.1) y grabaciones de dominio público (CC0), detalladas en `web/sonidos/ORIGEN.md`.

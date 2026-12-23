@@ -54,3 +54,6 @@ test('los textos de equipo están completos y se entienden solos', () => {
   const todos = Object.entries(DE).filter(([k]) => k !== 'EQUIPOS').flatMap(([k, l]) => l.map(x => [k, ...x])); for (const [k, nivel, texto, tags, x] of todos) { assert.ok(nivel >= 1 && nivel <= 4 && /^[bcrqfj]*$/.test(tags), k + texto); assert.ok(texto.length <= 170, texto); assert.ok((k === 'SACRIFICIOS' || !texto.includes('{x}')) && !/\{(?!uno|todos|equipo|x|t\d)/.test(texto), texto); if (texto.includes('{x}')) assert.ok(/[bcq]/.test(tags), texto); if (k === 'ELIJAN') assert.ok(x?.length > 5); if (k === 'MENTES') assert.ok(['mesa', 'equipo'].includes(x) || (x.length > 1 && x.every(o => o.length <= 26)), texto); }
   assert.equal(new Set(todos.map(x => x[2])).size, todos.length); assert.ok(DE.EQUIPOS.length === 8 && DE.EQUIPOS.every(x => FIGURAS[x.figura]));
 });
+test('lo que se ve en pantalla no cambia aunque la partida siga', () => {
+  for (const tipo of ['dilema', 'traicion', 'mente', 'infierno']) for (let s = 0; s < 20; s++) { J.semilla(s); const e = mesa(6, { equipos: 3 }), ev = momento(e, tipo), v = Q.vista(e), antes = JSON.stringify(v), quien = ev.id; assert.ok(hace(e, { k: 'quitar', id: quien })); assert.equal(JSON.stringify(v), antes); assert.ok(Q.casaDe(v.tab, quien)); sano(e); }
+});

@@ -16,8 +16,8 @@ android {
         applicationId = "com.enriquegq.purgatorio"
         minSdk = 26
         targetSdk = 35 // con 37 la sala local necesita pedir además el permiso ACCESS_LOCAL_NETWORK
-        versionCode = 4
-        versionName = "2.0"
+        versionCode = 5
+        versionName = "2.1"
     }
     signingConfigs {
         if (firma.isNotEmpty()) create("propia") {
