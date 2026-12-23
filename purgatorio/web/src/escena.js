@@ -43,8 +43,8 @@ const VERT = 'varying vec2 p; void main(){vec4 w=modelMatrix*vec4(position,1.); 
 const VERTL = 'varying vec2 p; void main(){vec4 w=modelMatrix*vec4(position,1.); p=w.xz; gl_Position=projectionMatrix*viewMatrix*w;}';
 
 export class Escena {
-  constructor(canvas, sonar = () => {}) {
-    this.sonar = sonar; this.calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  constructor(canvas, sonar = () => {}, sigue = () => {}) {
+    this.sonar = sonar; this.sigue = sigue; this.calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.toneMapping = T.NoToneMapping;
     this.dpr = Math.min(devicePixelRatio || 1, 2); r.setPixelRatio(this.dpr);
     const s = this.s = new T.Scene(); const pm = new T.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity = .42;
@@ -210,7 +210,7 @@ export class Escena {
     }
     if (g.fichas) { g.remove(g.fichas); g.fichas.traverse(o => { o.material?.map?.dispose(); }); } const f = g.fichas = new T.Group(); gente.forEach((p, i) => { const a = i / gente.length * TAU, m = this.ficha(p, 1); m.position.set(Math.sin(a) * 4.7, .75, -Math.cos(a) * 4.7); m.rotation.x = -1.0; f.add(m); }); g.add(f); g.gente = gente;
   }
-  async apuntar(i, fuerza = 1) { const g = this.salas.botella, paso = TAU / g.gente.length, a = g.b.rotation.y, m = -i * paso + (Math.random() - .5) * paso * .3; let b = m; while (b > a - TAU * (3 + 2 * fuerza)) b -= TAU; let q = 0; await this.anim(3.8 + fuerza * .8, k => { const z = lerp(a, b, k); g.b.rotation.y = z; const c = Math.floor(z / .9); if (c !== q) { q = c; this.sonar('roza'); } }, t => 1 - (1 - t) ** 3); g.b.rotation.y = b % TAU; const f = g.fichas.children[i]; this.sonar('campana'); await this.anim(.7, k => { f.position.y = .75 + Math.sin(k * Math.PI) * 1.3; f.scale.setScalar(1 + Math.sin(k * Math.PI) * .35); }, E.lin); }
+  async apuntar(i, fuerza = 1) { const g = this.salas.botella, paso = TAU / g.gente.length, a = g.b.rotation.y, m = -i * paso + (Math.random() - .5) * paso * .3; let b = m; while (b > a - TAU * (3 + 2 * fuerza)) b -= TAU; await this.anim(3.8 + fuerza * .8, k => { const v = (1 - k) ** .667; g.b.rotation.y = lerp(a, b, k); this.sigue('roza', .15 + v * .85, .6 + v * .8); }, t => 1 - (1 - t) ** 3); g.b.rotation.y = b % TAU; const f = g.fichas.children[i]; this.sonar('campana'); await this.anim(.7, k => { f.position.y = .75 + Math.sin(k * Math.PI) * 1.3; f.scale.setScalar(1 + Math.sin(k * Math.PI) * .35); }, E.lin); }
   ficha(p, r = 1) {
     const c = document.createElement('canvas'); c.width = c.height = 256; const k = c.getContext('2d'); k.fillStyle = p.color; k.fillRect(0, 0, 256, 256); k.strokeStyle = 'rgba(255,243,220,.75)'; k.lineWidth = 6; k.beginPath(); k.arc(128, 128, 104, 0, TAU); k.stroke(); k.fillStyle = '#fff6e4'; k.textAlign = 'center'; k.textBaseline = 'middle'; const n = p.nombre.length > 9 ? p.nombre.slice(0, 8) + '.' : p.nombre; let t = 92; do k.font = `700 ${t -= 2}px Grenze`; while (k.measureText(n).width > 178); k.fillText(n, 128, 134);
     const g = new T.Group(), d = new T.Mesh(new T.CircleGeometry(r, 40), new T.MeshStandardMaterial({ map: textura(c), roughness: .5 })); d.position.z = .13; const b = new T.Mesh(new T.CylinderGeometry(r * 1.1, r * 1.1, .22, 40).rotateX(Math.PI / 2), oro); g.add(b, d); return g;
@@ -219,13 +219,18 @@ export class Escena {
   // ───── Bomba
   bomba() {
     if (this.salas.ruleta) this.salas.ruleta.visible = false; // comparten columna
-    if (this.salas.bomba) { const g = this.salas.bomba; g.visible = true; g.mecha = 1; return; } const g = this.salas.bomba = new T.Group(); g.position.set(40, -13, 0); g.mecha = 1;
+    this.late = 0; if (this.salas.bomba) { this.salas.bomba.visible = true; return; } const g = this.salas.bomba = new T.Group(); g.position.set(40, -13, 0);
     const hierro = new T.MeshStandardMaterial({ color: '#2a2530', roughness: .3, metalness: .75 }), bola = new T.Mesh(new T.SphereGeometry(3, 48, 32), hierro), cuello = new T.Mesh(new T.CylinderGeometry(.85, .95, .9, 32), hierro); cuello.position.set(1.35, 2.85, 0); cuello.rotation.z = -.42; const aro = new T.Mesh(new T.TorusGeometry(.88, .12, 10, 32).rotateX(Math.PI / 2), oro); aro.position.set(1.52, 3.24, 0); aro.rotation.z = -.42;
     g.curva = new T.CatmullRomCurve3([[1.5, 3.2, 0], [2, 4.2, 0], [3, 4.5, .3], [3.6, 3.8, .4], [4.2, 4.2, .2]].map(p => new T.Vector3(...p))); g.cuerda = new T.Mesh(new T.TubeGeometry(g.curva, 60, .15, 8), new T.MeshStandardMaterial({ color: '#e3cf9d', roughness: .9 }));
     const e = document.createElement('canvas'); e.width = e.height = 512; emblema(e.getContext('2d'), 'infierno', 256, 262, 2.1, ORO); const sello = new T.Mesh(new T.SphereGeometry(3.02, 32, 24, Math.PI * .5 - .62, 1.24, Math.PI / 2 - .62, 1.24), new T.MeshStandardMaterial({ map: textura(e), transparent: true, metalness: .9, roughness: .35 })); sello.rotation.y = 0;
     g.chispa = new T.Sprite(new T.SpriteMaterial({ map: brillo, color: '#ffc14a', blending: T.AdditiveBlending, depthWrite: false })); g.luz = new T.PointLight('#ffa030', 60, 12); g.add(bola, cuello, aro, g.cuerda, sello, g.chispa, g.luz); this.s.add(g);
   }
-  arder(u, nervio) { const g = this.salas.bomba; if (!g) return; const p = g.curva.getPoint(1 - u * .96), n = g.cuerda.geometry.index.count; g.cuerda.geometry.setDrawRange(0, Math.floor(n * (1 - u * .96) / 48) * 48); g.chispa.position.copy(p); g.luz.position.copy(p); g.chispa.scale.setScalar(1.6 + Math.random() * 1.4); g.luz.intensity = 40 + Math.random() * 60; g.rotation.z = Math.sin(this.t * 34) * .05 * nervio; g.scale.setScalar(1 + Math.max(0, Math.sin(this.t * (5 + nervio * 16))) * .05 * (.4 + nervio)); }
+  /** Un cuadro de la bomba encendida. q: de 0 a 1, cuánto tiempo ha pasado. El corazón late cada vez más seguido. */
+  arder(q, suena = true) {
+    const g = this.salas.bomba; if (!g) return; const u = Math.min(1, q * .8 + (q > .9 ? (q - .9) * 2 : 0)), nervio = q * q;
+    if (suena && q) { this.sigue('mecha', .5 + nervio * .5, 1 + nervio * .25); if (this.t > this.late) { this.sonar(q > .6 ? 'latido' : 'pulso'); this.late = this.t + (q > .85 ? .24 : q > .6 ? .36 : q > .3 ? .66 : 1); } }
+    const p = g.curva.getPoint(1 - u * .96), n = g.cuerda.geometry.index.count; g.cuerda.geometry.setDrawRange(0, Math.floor(n * (1 - u * .96) / 48) * 48); g.chispa.position.copy(p); g.luz.position.copy(p); g.chispa.scale.setScalar(1.6 + Math.random() * 1.4); g.luz.intensity = 40 + Math.random() * 60; g.rotation.z = Math.sin(this.t * 34) * .05 * nervio; g.scale.setScalar(1 + Math.max(0, Math.sin(this.t * (5 + nervio * 16))) * .05 * (.4 + nervio));
+  }
   explotar() {
     const g = this.salas.bomba; g.visible = false; this.sacude = 2.8; this.estallar(40, -13, 1, '#ffb347', 19, .8, 1.9); this.sonar('explota');
     const f = this.llamas ||= Array.from({ length: 16 }, (_, i) => { const m = new T.Sprite(new T.SpriteMaterial({ map: brillo, color: ['#fff2c0', '#ffb02e', '#ff6a1a', '#c2240e'][i % 4], transparent: true, depthWrite: false, blending: i % 4 < 3 ? T.AdditiveBlending : T.NormalBlending })); this.s.add(m); return m; });

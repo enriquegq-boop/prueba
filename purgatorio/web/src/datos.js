@@ -634,6 +634,8 @@ export const CASILLAS = {
   carcel: { nombre: 'La cárcel', nota: 'Se sale con pares o sobornando al diablo' },
 };
 export const GRUPOS = { nunca: 'Yo nunca', quien: '¿Quién?', ruleta: 'Ruleta', botella: 'Botella', bomba: 'Bomba', trampas: 'Trampas' };
+/** Equipos del parqués. La figura es la de FIGURAS (casillas.js). */
+export const EQUIPOS = [['Los Angelitos', '#2d6fb8', 9], ['Los Demonios', '#d6452b', 1], ['Los Benditos', '#e0a021', 0], ['Los Pecadores', '#c2487f', 11], ['Las Ánimas', '#17898c', 13], ['Los Malditos', '#6b4fb0', 15], ['Los Infieles', '#2f8a5b', 4], ['Los Borrachos', '#a8602c', 10]].map(([nombre, color, figura]) => ({ nombre, color, figura }));
 /** Lo que puede pedir quien llega primero al cielo. */
 export const DESEOS = [
   'Elige a alguien: te sirve todos los tragos hasta que acabe la noche.', 'La mesa entera brinda de pie por ti y bebe {t2}.', 'Elige a dos personas: cada una confiesa algo que nunca ha contado.',

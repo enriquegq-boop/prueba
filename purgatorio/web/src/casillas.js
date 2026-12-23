@@ -40,8 +40,9 @@ export function enLienzo(c, tipo, x, y, l) {
   c.restore();
 }
 
-// ───── Figuras: puntos en un cuadro de -1 a 1, con la Y hacia arriba. La aureola es un aro y se dibuja aparte.
-const curva = (n, f) => Array.from({ length: n }, (_, i) => f(i / n));
+// ───── Figuras: puntos (p) y huecos (h) en un cuadro de -1 a 1, con la Y hacia arriba. La aureola es un aro y se dibuja aparte.
+const curva = (n, f) => Array.from({ length: n }, (_, i) => f(i / n)), ojo = (x, y, r) => curva(14, u => [x + Math.cos(u * TAU) * r, y + Math.sin(u * TAU) * r]);
+const espejo = l => [...l, ...l.filter(([x]) => x).reverse().map(([x, y]) => [-x, y])]; // de abajo hacia arriba por la derecha; el otro lado sale igual
 export const FIGURAS = [
   { nombre: 'Aureola', aro: true },
   { nombre: 'Cuernos', p: [[-.95, .95], [-1, .35], [-.75, -.2], [-.3, -.55], [.3, -.55], [.75, -.2], [1, .35], [.95, .95], [.72, .45], [.42, .2], [0, .1], [-.42, .2], [-.72, .45]] },
@@ -51,5 +52,13 @@ export const FIGURAS = [
   { nombre: 'Estrella', p: curva(10, u => { const a = u * TAU, r = Math.round(u * 10) % 2 ? .44 : 1; return [Math.sin(a) * r, Math.cos(a) * r]; }) },
   { nombre: 'Rayo', p: [[.15, 1], [-.65, -.1], [-.1, -.1], [-.3, -1], [.65, .25], [.08, .25], [.5, 1]] },
   { nombre: 'Luna', p: [...curva(24, u => { const a = .95 + u * 4.55; return [Math.cos(a) * .95 + .1, Math.sin(a) * .95]; }), ...curva(20, u => { const a = 4.84 - u * 3.4; return [.55 + Math.cos(a) * .78, Math.sin(a) * .78]; })] },
+  { nombre: 'Tridente', p: espejo([[.1, -1], [.1, -.15], [.62, -.06], [.8, .25], [.8, .6], [.97, .6], [.7, 1], [.43, .6], [.58, .6], [.56, .3], [.42, .12], [.1, .1], [.1, .6], [.28, .6], [0, 1]]) },
+  { nombre: 'Alas', p: espejo([[0, -.38], [.14, -.62], [.34, -.5], [.36, -.36], [.56, -.36], [.6, -.18], [.78, -.12], [.8, .1], [.95, .2], [1, .85], [.72, .62], [.36, .5], [.14, .22], [0, -.06]]) },
+  { nombre: 'Copa', p: espejo([[0, -1], [.48, -1], [.48, -.84], [.1, -.7], [.1, -.26], [.32, -.12], [.56, .22], [.64, .95], [0, .95]]) },
+  { nombre: 'Manzana', p: [[.05, .5], [.38, .66], [.74, .54], [.9, .14], [.76, -.42], [.44, -.88], [.18, -.92], [0, -.82], [-.18, -.92], [-.44, -.88], [-.76, -.42], [-.9, .14], [-.74, .54], [-.38, .66], [-.09, .5], [-.12, .82], [-.02, 1], [.1, .96], [.02, .8]] },
+  { nombre: 'Murciélago', p: espejo([[0, -.7], [.18, -.36], [.36, -.14], [.52, -.4], [.7, -.08], [1, -.3], [.94, .18], [1, .58], [.52, .38], [.28, .24], [.2, .6], [.09, .32], [0, .3]]) },
+  { nombre: 'Fantasma', p: [...curva(16, u => [Math.cos(u * TAU / 2) * .72, .22 + Math.sin(u * TAU / 2) * .74]), [-.72, .22], [-.72, -.92], [-.46, -.66], [-.23, -.94], [0, -.66], [.23, -.94], [.46, -.66], [.72, -.92]], h: [ojo(-.26, .28, .14), ojo(.26, .28, .14)] },
+  { nombre: 'Reloj de arena', p: espejo([[0, -1], [.66, -1], [.66, -.8], [.5, -.8], [.42, -.42], [.1, 0], [.42, .42], [.5, .8], [.66, .8], [.66, 1], [0, 1]]) },
+  { nombre: 'Calavera', p: espejo([[0, -.95], [.42, -.95], [.46, -.5], [.72, -.34], [.86, .1], [.8, .48], [.56, .82], [.24, .97], [0, 1]]), h: [ojo(-.36, .1, .22), ojo(.36, .1, .22), [[0, -.12], [-.13, -.4], [.13, -.4]]] },
 ];
-export const figura = i => { const f = FIGURAS[i] || FIGURAS[0]; return f.aro ? 'M32 18c14 0 25 6 25 14S46 46 32 46 7 40 7 32s11-14 25-14Zm0 8c-10 0-16 3-16 6s6 6 16 6 16-3 16-6-6-6-16-6Z' : poli(f.p.map(([x, y]) => [32 + x * 26, 32 - y * 26])); };
+export const figura = i => { const f = FIGURAS[i] || FIGURAS[0]; return f.aro ? 'M32 18c14 0 25 6 25 14S46 46 32 46 7 40 7 32s11-14 25-14Zm0 8c-10 0-16 3-16 6s6 6 16 6 16-3 16-6-6-6-16-6Z' : [f.p, ...(f.h || [])].map(l => poli(l.map(([x, y]) => [32 + x * 26, 32 - y * 26]))).join(''); };

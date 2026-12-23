@@ -1,7 +1,7 @@
 // Celular invitado: entra desde el navegador a la partida que lleva otro celular. Aquí no hay reglas:
 // pinta lo que le mandan y pide cada jugada. Todo viaja por la red local, sin internet.
 import { render } from 'preact'; import { useState } from 'preact/hooks'; import { html } from 'htm/preact';
-import { MODOS } from './datos.js'; import { estado as SON, sonar, callar } from './sonido.js'; import { I } from './iconos.js'; import { FIGURAS } from './casillas.js';
+import { MODOS } from './datos.js'; import { estado as SON, sonar, callar, prepara } from './sonido.js'; import { I } from './iconos.js'; import { FIGURAS } from './casillas.js';
 import { Boton, Redondo, Interruptor, Pasos, Moneda, Hoja, Peon, toca } from './piezas.js'; import { Mesa, Parques, Tabla, Leyenda, Vigor, Mision } from './mesa.js';
 import { abrirEscena, lienzo } from './arranque.js'; import { despierta } from './despierto.js';
 
@@ -11,7 +11,7 @@ try { Object.assign(g, JSON.parse(localStorage.getItem(CLAVE))); } catch { /* da
 const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(g)); } catch { /* modo privado */ } };
 const limpio = x => x.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 { const c = limpio(location.hash.slice(1, 5)); if (c.length === 4 && c !== g.codigo) { g.codigo = c; g.llave = null; guarda(); } }
-SON.sonido = g.sonido;
+SON.sonido = g.sonido; prepara();
 const U = { s: null, yo: null, mesa: null, nuevo: false, hoja: null, aviso: null, fin: null, lejos: false, fallos: 0, mal: false }; let esc, pinta = () => {};
 const pon = o => { Object.assign(U, o); decora(); pinta(); };
 let tA; const avisar = texto => { clearTimeout(tA); pon({ aviso: texto }); tA = setTimeout(() => pon({ aviso: null }), 2800); };

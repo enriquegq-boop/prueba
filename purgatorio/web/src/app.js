@@ -1,6 +1,6 @@
 import { render } from 'preact'; import { useState, useEffect, useRef, useLayoutEffect } from 'preact/hooks'; import { html } from 'htm/preact';
 import * as J from './juego.js'; import * as Q from './parques.js'; import { MODOS, NIVELES, FUERZAS, GRUPOS } from './datos.js';
-import { Y } from './escena.js'; import { abrirEscena, lienzo } from './arranque.js'; import { Sala, persona } from './sala.js'; import { Qr } from './qr.js'; import { FIGURAS } from './casillas.js'; import { pintar } from './cartas.js'; import { sonar, estado as SON, callar } from './sonido.js'; import { I, MODO } from './iconos.js';
+import { Y } from './escena.js'; import { abrirEscena, lienzo } from './arranque.js'; import { Sala, persona } from './sala.js'; import { Qr } from './qr.js'; import { FIGURAS } from './casillas.js'; import { pintar } from './cartas.js'; import { sonar, estado as SON, callar, prepara } from './sonido.js'; import { I, MODO } from './iconos.js';
 import { Boton, Redondo, Interruptor, Pasos, Moneda, Hoja, Reloj, Peon, toca } from './piezas.js'; import { Mesa as Tablero, Parques, Tabla, Leyenda, Vigor, Mision } from './mesa.js';
 
 // ───── Estado
@@ -10,7 +10,7 @@ const U = { pantalla: 'inicio', hoja: null, f: {}, aviso: null, panel: null, ocu
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(e)); } catch { /* sin espacio */ } };
 const cambia = fn => { fn(e); SON.sonido = e.ajustes.sonido; SON.vibra = e.ajustes.vibra; guardar(); pinta(); sala?.difunde(); };
 const pon = o => { Object.assign(U, o); pinta(); };
-SON.sonido = e.ajustes.sonido; SON.vibra = e.ajustes.vibra;
+SON.sonido = e.ajustes.sonido; SON.vibra = e.ajustes.vibra; prepara();
 let esc; const REINO_NIVEL = { 1: 'cielo', 2: 'tierra', 3: 'infierno', 4: 'infierno' }, LETRA = { cielo: 'Cielo', tierra: 'Tierra', infierno: 'Infierno' };
 let tA; const avisar = (texto, accion) => { clearTimeout(tA); pon({ aviso: { texto, accion } }); tA = setTimeout(() => pon({ aviso: null }), accion ? 5000 : 2600); };
 
@@ -37,7 +37,7 @@ async function turno() {
   if (modo === 'cartas') { esc.mostrarMazos(true); esc.ir('mesa', 1.2); }
   if (modo === 'ruleta') { esc.ruleta(J.sectores(e)); esc.ir('ruleta', 1.2); }
   if (modo === 'botella') { esc.botella(e.jugadores); esc.ir('botella', 1.2); }
-  if (modo === 'bomba') { esc.bomba(); esc.arder(0, 0); esc.ir('bomba', 1.2); }
+  if (modo === 'bomba') { esc.bomba(); esc.arder(0); esc.ir('bomba', 1.2); }
   if (modo === 'nunca' || modo === 'quien') con(() => sacar(modo === 'nunca' ? J.nunca(e) : J.quien(e)));
 }
 function acabar() { const agua = U.f.modo === 'agua'; if (!agua) cambia(J.siguiente); turno(); }
@@ -72,8 +72,8 @@ const girar = () => con(async () => {
 });
 const girarBotella = () => con(async () => { const c = J.botella(e), i = e.jugadores.findIndex(p => p.id === c.con); U.f.paso = 'girando'; pinta(); await esc.apuntar(i, J.suerte()); await esc.espera(.5); await sacar(c); });
 function encender() {
-  const dur = 16 + J.suerte() * 30, t0 = performance.now(); let sig = 0, mecha = 0; U.f = { ...U.f, paso: 'ardiendo', tema: J.bomba(e) }; guardar(); pinta(); const f = U.f;
-  esc.cada = () => { if (U.f !== f || U.pantalla !== 'partida') { esc.cada = null; return; } const s = (performance.now() - t0) / 1000, u = Math.min(1, s / dur), nervio = u ** 2; esc.arder(Math.min(1, u * .8 + (u > .9 ? (u - .9) * 2 : 0)), nervio); if (s > sig) { sonar('pulso'); sig = s + (u > .85 ? .16 : u > .6 ? .32 : u > .3 ? .6 : 1); } if (s > mecha) { sonar('mecha'); mecha = s + .22; } if (u >= 1) { esc.cada = null; esc.explotar(); f.paso = 'explotada'; pinta(); } };
+  const dur = 16 + J.suerte() * 30, t0 = performance.now(); U.f = { ...U.f, paso: 'ardiendo', tema: J.bomba(e) }; guardar(); pinta(); const f = U.f;
+  esc.cada = () => { if (U.f !== f || U.pantalla !== 'partida') { esc.cada = null; return; } const u = Math.min(1, (performance.now() - t0) / 1000 / dur); esc.arder(u); if (u >= 1) { esc.cada = null; esc.explotar(); f.paso = 'explotada'; pinta(); } };
 }
 const explotada = id => { let r; cambia(x => { J.puntos(x, id).pasadas++; r = J.beber(x, id, J.cantidad(2, x.ajustes.fuerza)); }); anunciar([{ id, r }]); };
 function deshacer() { if (historia.length < 2) return avisar('No hay turnos que deshacer'); historia.pop(); const a = JSON.parse(historia.pop()); const { ajustes, propias, sala: s } = e; e = { ...a, ajustes, propias, sala: s }; guardar(); U.ocupado = false; U.f = {}; turno(); avisar('Volvimos al turno anterior'); }

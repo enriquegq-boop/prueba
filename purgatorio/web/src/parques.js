@@ -1,10 +1,12 @@
 // Reglas del parqués, sin interfaz. Todo entra por actuar(): valida la acción, cambia el estado y devuelve
 // los efectos que cada celular debe animar. Solo la llama quien creó la partida; los demás reciben vista().
-import * as J from './juego.js'; import { CASILLAS, DESEOS, LIBRE, MISIONES } from './datos.js';
+import * as J from './juego.js'; import { CASILLAS, DESEOS, EQUIPOS, LIBRE, MISIONES } from './datos.js'; import { FIGURAS } from './casillas.js';
 
-// ───── Tablero: N brazos de tres carriles y L filas. Se da la vuelta completa y se sube por el carril central.
-const LARGO = { 4: 6, 6: 5, 8: 4 }, SEGURO = { 4: 2, 6: 1, 8: 1 }, TOPE = { 4: 4, 6: 3, 8: 2 };
-export const medida = N => { const L = LARGO[N], A = 2 * L + 1; return { N, L, A, T: N * A, meta: N * A + L - 1 }; };
+// ───── Tablero: un brazo por jugador o equipo, de tres carriles y L filas. Se da la vuelta completa y se sube por el carril central.
+// Con 2 o 3 brazos el centro es el de 4 o 6, y por cada lado que queda sin brazo pasan E casillas.
+const LARGO = { 2: 8, 3: 6, 4: 6, 5: 5, 6: 5, 7: 4, 8: 4, 9: 3, 10: 3, 11: 3, 12: 3 };
+export const medida = N => { const L = LARGO[N] || 2, E = N < 4 ? 3 : 0, A = 2 * L + 1 + E; return { N, L, E, A, T: N * A, meta: N * A + L - 1 }; };
+const seguro = m => m.E ? 2 * m.L + 2 : m.N === 4 ? 2 : m.L > 2 ? 1 : 0;
 /** Casilla del recorrido común donde queda el paso p de quien sale del brazo k. Da -1 si está preso o ya va por su subida. */
 export const lugar = (m, k, p) => p < 0 || p >= m.T ? -1 : (k * m.A + m.L + 1 + p) % m.T;
 export const casa = (t, k = t.turno) => t.casas.find(c => c.k === k);
@@ -12,25 +14,48 @@ export const ficha = (t, i) => t.fichas.find(f => f.i === i);
 export const deCasa = (t, k) => t.fichas.filter(f => f.k === k);
 /** Qué hay en el paso p del camino de una casa. */
 export const queHay = (t, m, k, p) => p >= m.meta ? 'meta' : p >= m.T ? 'subida' : t.casillas[lugar(m, k, p)];
-const OCHO = [0, 1, 2, 3, 4, 5, 6, 7];
-const tranquilo = x => x === 'seguro' || x === 'salida' || x === 'subida' || x === 'meta';
+const lim = (x, a, b) => Math.max(a, Math.min(b, x)), tranquilo = x => x === 'seguro' || x === 'salida' || x === 'subida' || x === 'meta';
 
-export const brazos = C => C <= 4 ? 4 : C <= 6 ? 6 : 8;
-export const tope = C => TOPE[brazos(C)];
+/** Fichas que puede llevar cada quien sin que la noche se haga eterna. */
+export const tope = C => C <= 4 ? 4 : C <= 6 ? 3 : C <= 8 ? 2 : 1;
 // Turnos que suele durar una partida con C casas (de 2 a 8) y F fichas: medianas de partidas simuladas
 const TURNOS = { 1: [14, 20, 25, 41, 49, 60, 69], 2: [34, 52, 78, 128, 161, 211, 265], 3: [60, 108, 171, 286, 393], 4: [94, 185, 312] };
 /** Minutos aproximados, contando un minuto por turno. */
 export const dura = (C, F) => TURNOS[Math.min(F, tope(C))][C - 2];
 
-/** Arma las casas: una por persona, o de a dos si son muchos o se eligió jugar en pareja. */
-export function repartir(e) {
-  const l = [...e.jugadores], n = l.length; if (n <= 8 && !(e.ajustes.duplas && n > 3)) return l.map(p => [p.id]);
-  const g = []; while (l.length) { const a = l.shift(), i = l.findIndex(p => p.id === a.pareja), j = i >= 0 ? i : l.findIndex(p => !p.pareja || !l.some(q => q.id === p.pareja)); g.push(l.length ? [a.id, l.splice(Math.max(0, j), 1)[0].id] : [a.id]); }
-  return g;
+// ───── Equipos
+/** Cuántos equipos salen si se quiere que sean de s personas. */
+const cuantos = (n, s) => Math.ceil(n / s - .5);
+/** Tamaños que se pueden elegir con n personas: nadie queda solo y no hay dos que den lo mismo. */
+export const tamanos = n => [2, 3, 4].filter((s, i, l) => cuantos(n, s) > 1 && !l.slice(0, i).some(x => cuantos(n, x) === cuantos(n, s)));
+/** De cuántas personas son los equipos: 0 si cada quien juega por su cuenta. */
+export function deCuantos(e) { const n = e.jugadores.length, s = e.ajustes.equipos, l = tamanos(n); return !s || !l.length ? 0 : l.includes(s) ? s : l.find(x => cuantos(n, x) === cuantos(n, s)) || l[0]; }
+/** Reparte parejo: respeta a quien ya tiene equipo, deja juntas a las parejas y mezcla hombres y mujeres. */
+function formar(gente, C, respeta) {
+  const g = Array.from({ length: C }, () => []), lleno = Math.ceil(gente.length / C), menos = () => g.reduce((a, b) => b.length < a.length ? b : a), esta = p => g.some(x => x.includes(p)); if (respeta) for (const p of gente) if (g[p.equipo]?.length < lleno) g[p.equipo].push(p);
+  const con = p => gente.find(q => q.id === p.pareja), l = gente.filter(p => !esta(p)); for (const p of [...l.filter(con), ...l.filter(p => p.sexo === 'h'), ...l]) if (!esta(p)) { const x = menos(), q = con(p); x.push(p); if (q && !esta(q) && x.length < lleno) x.push(q); }
+  for (;;) { const o = [...g].sort((a, b) => a.length - b.length), a = o[0], b = o[C - 1]; if (b.length - a.length < 2) return g.map(x => x.map(p => p.id)); a.push(b.pop()); }
 }
+/** Quiénes van en cada brazo: una persona, o un equipo. */
+export const repartir = e => { const s = deCuantos(e); return s ? formar(e.jugadores, cuantos(e.jugadores.length, s), true) : e.jugadores.map(p => [p.id]); };
+const anotar = (e, g) => { e.jugadores = e.jugadores.map(p => ({ ...p, equipo: g.findIndex(x => x.includes(p.id)) })); };
+/** Equipos nuevos al azar. */
+export function revolver(e) { const l = [...e.jugadores]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(J.suerte() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } anotar(e, formar(l, repartir(e).length)); }
+/** Dos personas cambian de equipo entre sí. */
+export function permutar(e, a, b) { anotar(e, repartir(e).map(g => g.map(i => i === a ? b : i === b ? a : i))); }
+/** Cómo sale cada brazo. Los equipos traen su nombre, su color y su figura; quien va por su cuenta usa los que eligió. */
+export function bandos(e) {
+  const g = repartir(e), usados = [], figuras = [], pedidas = e.jugadores.map(p => p.figura), libre = (l, si) => l.find(x => si(x));
+  if (deCuantos(e)) return g.map((ids, k) => ({ k, ids, ...EQUIPOS[k], nombre: e.ajustes.nombres?.[k] || EQUIPOS[k].nombre }));
+  return g.map((ids, k) => {
+    const p = J.persona(e, ids[0]), color = !usados.includes(p.color) ? p.color : libre(J.COLORES, c => !usados.includes(c) && !e.jugadores.some(q => q.color === c)) || libre(J.COLORES, c => !usados.includes(c)), todas = FIGURAS.map((_, i) => i);
+    const figura = p.figura != null && !figuras.includes(p.figura) ? p.figura : libre(todas, x => !figuras.includes(x) && !pedidas.includes(x)) ?? libre(todas, x => !figuras.includes(x)); usados.push(color); figuras.push(figura); return { k, ids, color, figura };
+  });
+}
+
 /** Reparte los tipos de casilla según su peso, sin dejar dos iguales seguidas. Cada noche sale un tablero distinto. */
 function barajar(e, m) {
-  const sin = new Set(e.ajustes.sin), n = e.jugadores.length, fijas = Array.from({ length: m.T }, (_, i) => i % m.A === m.L + 1 ? 'salida' : i % m.A === SEGURO[m.N] ? 'seguro' : null), libres = fijas.flatMap((x, i) => x ? [] : [i]);
+  const sin = new Set(e.ajustes.sin), n = e.jugadores.length, fijas = Array.from({ length: m.T }, (_, i) => i % m.A === m.L + 1 ? 'salida' : i % m.A === seguro(m) ? 'seguro' : null), libres = fijas.flatMap((x, i) => x ? [] : [i]);
   const tipos = Object.entries(CASILLAS).filter(([, c]) => c.peso && n >= (c.min || 2) && !sin.has(c.grupo) && !(c.sorpresa && !e.ajustes.sorpresas)), total = tipos.reduce((s, [, c]) => s + c.peso, 0);
   const cupo = tipos.map(([k, c]) => { const x = c.peso * libres.length / total; return { k, n: Math.floor(x), r: x % 1 }; }).sort((a, b) => b.r - a.r); for (let f = libres.length - cupo.reduce((s, c) => s + c.n, 0), i = 0; f > 0; f--, i++) cupo[i % cupo.length].n++;
   let l; for (let vez = 0; vez < 200; vez++) {
@@ -46,16 +71,14 @@ function barajar(e, m) {
 
 /** Prepara el tablero sobre la noche en curso. Conserva tragos y puntos si ya se venía jugando otra cosa. */
 export function montar(e) {
-  if (!e.partida) J.empezar(e); const P = e.partida, g = repartir(e), C = g.length, N = brazos(C), m = medida(N), cel = (P.tab?.cel || []).filter(id => J.persona(e, id)), F = Math.min(e.ajustes.fichas || 1, TOPE[N]); P.modo = 'parques';
-  const usados = [], figuras = [], pedidas = e.jugadores.map(p => p.figura); const casas = g.map((ids, i) => {
-    const l = ids.map(id => J.persona(e, id)); let color = l[0].color; if (usados.includes(color)) color = J.COLORES.find(c => !usados.includes(c) && !e.jugadores.some(p => p.color === c)) || J.COLORES.find(c => !usados.includes(c)); usados.push(color);
-    let fig = l.find(p => p.figura != null && !figuras.includes(p.figura))?.figura; if (fig == null) fig = OCHO.find(x => !figuras.includes(x) && !pedidas.includes(x)) ?? OCHO.find(x => !figuras.includes(x)); figuras.push(fig);
-    for (const p of l) p.color = color; return { k: C === 2 ? i * N / 2 : i, ids: [...ids], color, figura: fig, vez: 0, comio: 0, presa: 0 };
-  });
-  P.tab = { N, casillas: barajar(e, m), casas, fichas: casas.flatMap(c => Array.from({ length: F }, (_, i) => ({ i: c.k * 10 + i, k: c.k, p: i ? -1 : 0 }))), turno: casas[Math.floor(J.suerte() * C)].k, fase: 'tirar', dados: null, pares: 0, repite: false, ops: [], ev: null, soplo: null, podio: [], cel, misiones: {}, s: 1 };
+  if (!e.partida) J.empezar(e); const P = e.partida, casas = bandos(e).map(c => ({ ...c, vez: 0, comio: 0, presa: 0 })), N = casas.length, m = medida(N), cel = (P.tab?.cel || []).filter(id => J.persona(e, id)), F = Math.min(e.ajustes.fichas || 1, tope(N)); P.modo = 'parques';
+  if (!porEquipos({ casas })) for (const c of casas) J.persona(e, c.ids[0]).color = c.color;
+  P.tab = { N, casillas: barajar(e, m), casas, fichas: casas.flatMap(c => Array.from({ length: F }, (_, i) => ({ i: c.k * 10 + i, k: c.k, p: i ? -1 : 0 }))), turno: casas[Math.floor(J.suerte() * N)].k, fase: 'tirar', dados: null, pares: 0, repite: false, ops: [], ev: null, soplo: null, podio: [], cel, misiones: {}, s: 1 };
   ubicar(e); for (const id of cel) encargar(e, id); return [{ f: 'reinicia' }];
 }
 
+/** ¿Se juega en equipos? Solo los equipos llevan nombre. */
+export const porEquipos = t => t.casas.some(c => c.nombre);
 export const idTurno = t => { const c = casa(t); return c.ids[c.vez % c.ids.length]; };
 const ubicar = e => { const id = idTurno(e.partida.tab); e.partida.turno = Math.max(0, e.jugadores.findIndex(p => p.id === id)); };
 /** Hace algo como si fuera el turno de otra persona: así su carta respeta sus límites y sus puntos. */
@@ -256,7 +279,8 @@ export function actuar(e, quien, a) {
 
 /** Cambió la gente con los dados ya tirados: hay que mirar otra vez a quién se puede comer. */
 const rehacer = t => { if (t.fase === 'mover') { t.ops = opciones(t); t.s++; } };
-function sacarA(e, id) {
+function sacarA(e, id) { const t = e.partida.tab, n = t.casas.length, fx = quitarA(e, id); if (t.casas.length < n && t.fase !== 'fin') recolocar(e); return fx; }
+function quitarA(e, id) {
   const t = e.partida.tab, c = t.casas.find(x => x.ids.includes(id)), ev = t.ev, era = idTurno(t) === id, metido = ev && [ev.id, ev.a, ev.tiene, ev.c?.con, ev.c?.rival, ...(ev.ids || [])].includes(id), fx = [{ f: 'aviso', x: `${J.persona(e, id).nombre} sale del juego` }]; const pos = c.ids.indexOf(id), va = c.vez % c.ids.length;
   J.quitar(e, id); t.cel = t.cel.filter(i => i !== id); delete t.misiones[id]; c.ids.splice(pos, 1); if (c.ids.length) c.vez = pos < va ? va - 1 : va % c.ids.length; else { t.casas = t.casas.filter(x => x !== c); t.fichas = t.fichas.filter(f => f.k !== c.k); t.podio = t.podio.filter(k => k !== c.k); if (t.soplo?.k === c.k) t.soplo = null; fx.push({ f: 'reinicia' }); }
   if (t.soplo?.id === id) t.soplo = null; if (t.fase === 'fin') { asentar(e); return fx; } if (t.casas.length < 2 || t.casas.length - t.podio.length < 1 || (t.podio.length && t.casas.length - t.podio.length < 2 && ev?.t !== 'victoria')) return cerrar(e, fx);
@@ -264,12 +288,19 @@ function sacarA(e, id) {
   ubicar(e); rehacer(t); if (ev?.votan) { ev.votan = ev.votan.filter(i => i !== id); delete ev.votos[id]; for (const [i, x] of Object.entries(ev.votos)) if (x === id) ev.votos[i] = null; if (ev.votan.every(i => i in ev.votos)) return contar(e, fx); } if (ev?.lista) ev.lista = ev.lista.filter(x => x.id !== id); if (ev?.gente) ev.gente = ev.gente.filter(i => i !== id);
   return fx;
 }
-/** Quien llega tarde ocupa un brazo libre; si no quedan, juega con la casa que va más atrás. */
+/** Quien llega tarde entra con su propio brazo y el tablero crece. Si se juega en equipos, va al que tenga menos gente. */
 function meterA(e, p) {
-  const t = e.partida.tab, fx = [{ f: 'aviso', x: `${p.nombre} entra al tablero` }, { f: 'reinicia' }]; e.jugadores.push(p); J.puntos(e, p.id); const libre = Array.from({ length: t.N }, (_, k) => k).find(k => !casa(t, k)), F = Math.max(1, ...t.casas.map(c => deCasa(t, c.k).length));
-  if (libre == null) { const c = clasificacion(t).filter(x => !t.podio.includes(x.k)).reverse().sort((a, b) => a.ids.length - b.ids.length)[0], d = casa(t, c.k), va = d.vez % d.ids.length; d.ids.push(p.id); d.vez = va; p.color = d.color; }
-  else { const usados = t.casas.map(c => c.color), figs = t.casas.map(c => c.figura); if (usados.includes(p.color)) p.color = J.COLORES.find(c => !usados.includes(c)); t.casas.push({ k: libre, ids: [p.id], color: p.color, figura: p.figura != null && !figs.includes(p.figura) ? p.figura : OCHO.find(x => !figs.includes(x)), vez: 0, comio: 0, presa: 0 }); t.casas.sort((a, b) => a.k - b.k); for (let i = 0; i < F; i++) t.fichas.push({ i: libre * 10 + i, k: libre, p: i ? -1 : 0 }); }
-  ubicar(e); rehacer(t); return fx;
+  const t = e.partida.tab, F = Math.max(1, ...t.casas.map(c => deCasa(t, c.k).length)); e.jugadores.push(p); J.puntos(e, p.id);
+  if (porEquipos(t)) { const c = clasificacion(t).filter(x => !t.podio.includes(x.k)).reverse().sort((a, b) => a.ids.length - b.ids.length)[0] || t.casas[0], d = casa(t, c.k), va = d.vez % d.ids.length; d.ids.push(p.id); d.vez = va; ubicar(e); rehacer(t); return [{ f: 'aviso', x: `${p.nombre} entra con ${d.nombre}` }, { f: 'reinicia' }]; }
+  const usados = t.casas.map(c => c.color), figs = t.casas.map(c => c.figura), k = 99; if (usados.includes(p.color)) p.color = J.COLORES.find(c => !usados.includes(c));
+  t.casas.push({ k, ids: [p.id], color: p.color, figura: p.figura != null && !figs.includes(p.figura) ? p.figura : FIGURAS.findIndex((_, i) => !figs.includes(i)), vez: 0, comio: 0, presa: 0 }); for (let i = 0; i < F; i++) t.fichas.push({ i: k * 10 + i, k, p: i ? -1 : 0 });
+  recolocar(e); ubicar(e); return [{ f: 'aviso', x: `Entra ${p.nombre} y el tablero crece` }, { f: 'reinicia' }];
+}
+/** Deja el tablero con tantos brazos como casas haya. Cada ficha queda en proporción donde iba y las casillas se barajan de nuevo. */
+function recolocar(e) {
+  const t = e.partida.tab, a = medida(t.N), b = medida(t.casas.length), k = Object.fromEntries(t.casas.map((c, i) => [c.k, i])), id = i => k[Math.floor(i / 10)] * 10 + i % 10;
+  for (const f of t.fichas) { f.i = id(f.i); f.k = k[f.k]; f.p = f.p < 1 ? f.p : f.p >= a.meta ? b.meta : f.p >= a.T ? b.T + Math.min(f.p - a.T, b.L - 2) : lim(Math.round(f.p / a.T * b.T), 1, b.T - 1); }
+  t.turno = k[t.turno]; t.podio = t.podio.map(x => k[x]); if (t.soplo) { t.soplo.i = id(t.soplo.i); t.soplo.k = k[t.soplo.k]; } if (t.ev?.k != null) t.ev.k = k[t.ev.k]; for (const c of t.casas) c.k = k[c.k]; t.N = t.casas.length; t.casillas = barajar(e, b); rehacer(t);
 }
 /** Si se agregó o quitó gente mientras se jugaba otra cosa, el tablero se pone al día. Si ya no quedan dos casas, empieza otra partida. */
 export function conciliar(e) {
@@ -282,5 +313,5 @@ export function vista(e, para) {
   const P = e.partida, t = P.tab, ev = t.ev && { ...t.ev }; if (ev?.votan) ev.votos = Object.fromEntries(Object.keys(ev.votos).map(i => [i, true]));
   if (ev?.t === 'carta') { const p = J.persona(e, ev.id); ev.paga = J.puntos(e, ev.id).escudos > 0 ? 'escudo' : e.ajustes.fuerza === 0 || p.bebe === false ? 'castigo' : J.costoPasar(e, ev.c); ev.gira = e.ajustes.cara !== 'destino' ? 'gratis' : ev.c.volteada ? null : ev.paga === 'castigo' ? 'gratis' : 'trago'; }
   const { misiones, ...tab } = t, mia = misiones[para];
-  return { yo: para || null, gente: e.jugadores.map(({ id, nombre, color }) => ({ id, nombre, color, ...(({ hechos, pasadas, tragos, escudos }) => ({ hechos, pasadas, tragos, escudos }))(J.puntos(e, id)) })), tab: { ...tab, ev }, turno: idTurno(t), jugadas: P.jugadas, reglas: P.mandamientos, males: P.maldiciones, mision: mia ? { x: mia.x, lista: madura(e, mia) } : null };
+  return { yo: para || null, gente: e.jugadores.map(({ id, nombre }) => ({ id, nombre, color: t.casas.find(c => c.ids.includes(id))?.color, ...(({ hechos, pasadas, tragos, escudos }) => ({ hechos, pasadas, tragos, escudos }))(J.puntos(e, id)) })), tab: { ...tab, ev }, turno: idTurno(t), jugadas: P.jugadas, reglas: P.mandamientos, males: P.maldiciones, mision: mia ? { x: mia.x, lista: madura(e, mia) } : null };
 }

@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import * as J from '../src/juego.js'; import * as Q from '../src/parques.js'; import * as D from '../src/datos.js';
+import * as J from '../src/juego.js'; import * as Q from '../src/parques.js'; import * as D from '../src/datos.js'; import { FIGURAS } from '../src/casillas.js';
 const mesa = (n = 4, a = {}) => { const e = J.nuevo(); Object.assign(e.ajustes, { modo: 'parques' }, a); for (let i = 0; i < n; i++) e.jugadores.push({ id: 'p' + i, nombre: 'N' + i, color: J.COLORES[i % 12], sexo: 'hm'[i % 2], bebe: true, contacto: true, pareja: null }); J.empezar(e); Q.montar(e); return e; };
 const T = e => e.partida.tab, hace = (e, a, quien = '*') => Q.actuar(e, quien, a), uno = l => l[Math.floor(J.suerte() * l.length)];
 /** Una jugada válida cualquiera para el momento en que está la mesa. */
@@ -13,15 +13,15 @@ function jugada(e) {
   } throw Error('momento desconocido: ' + ev.t);
 }
 function sano(e) {
-  const t = T(e), m = Q.medida(t.N); assert.equal(e.jugadores[e.partida.turno].id, Q.idTurno(t)); assert.ok(e.jugadores.length === t.casas.flatMap(c => c.ids).length);
+  const t = T(e), m = Q.medida(t.N); if (t.fase !== 'fin') { assert.equal(t.casas.length, t.N, 'sobran o faltan brazos'); assert.equal(t.casillas.length, m.T); assert.deepEqual(t.casas.map(c => c.k), t.casas.map((_, k) => k)); assert.equal(new Set(t.casas.map(c => c.color)).size, t.N); } assert.equal(e.jugadores[e.partida.turno].id, Q.idTurno(t)); assert.ok(e.jugadores.length === t.casas.flatMap(c => c.ids).length);
   for (const f of t.fichas) { assert.ok(Number.isInteger(f.p) && f.p >= -1 && f.p <= m.meta, 'ficha fuera del tablero'); assert.ok(Q.casa(t, f.k)); }
   assert.equal(new Set(t.fichas.map(f => f.i)).size, t.fichas.length); if (t.fase === 'evento') assert.ok(t.ev); if (t.fase === 'tirar' || t.fase === 'mover') assert.ok(!t.ev && !t.podio.includes(t.turno)); if (t.fase === 'mover') assert.ok(t.ops.length > 0 && t.ops.length <= 12);
   if (t.fase !== 'fin') { const r = Q.responden(t); assert.ok(r.every(i => J.persona(e, i)), 'responde alguien que no está: ' + JSON.stringify([r, t.ev])); }
 }
 
 test('el tablero está completo y es justo en todos los tamaños', () => {
-  J.semilla(1); for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 12, 16]) for (let i = 0; i < 30; i++) {
-    const e = mesa(n, { fichas: [1, 2, 4][i % 3] }), t = T(e), m = Q.medida(t.N); assert.equal(t.casillas.length, m.T); assert.ok(t.casillas.every(x => D.CASILLAS[x])); assert.ok(t.casas.length >= 2 && t.casas.length <= t.N);
+  J.semilla(1); for (let n = 2; n <= 16; n++) for (let i = 0; i < 30; i++) {
+    const e = mesa(n, { fichas: [1, 2, 4][i % 3] }), t = T(e), m = Q.medida(t.N); assert.equal(t.casillas.length, m.T); assert.ok(t.casillas.every(x => D.CASILLAS[x])); assert.equal(t.casas.length, n, 'un brazo por persona'); assert.equal(t.N, n); assert.deepEqual(t.casas.map(c => c.k), t.casas.map((_, k) => k));
     for (let k = 0; k < t.N; k++) { assert.equal(Q.queHay(t, m, k, 0), 'salida'); assert.equal(Q.lugar(m, k, m.T - 1), k * m.A + m.L); assert.equal(new Set(Array.from({ length: m.T }, (_, p) => Q.lugar(m, k, p))).size, m.T); assert.equal(Q.queHay(t, m, k, m.T), 'subida'); assert.equal(Q.queHay(t, m, k, m.meta), 'meta'); }
     assert.equal(t.casillas.filter(x => x === 'salida').length, t.N); assert.equal(t.casillas.filter(x => x === 'seguro').length, t.N); if (n >= 3) for (const k of ['infierno', 'tierra', 'cielo', 'nunca', 'quien', 'ruleta', 'botella', 'bomba', 'duelo', 'todos', 'milagro', 'maldicion', 'mandamiento', 'reparte', 'escalera', 'foso', 'boca']) assert.ok(t.casillas.includes(k), `${k} con ${n}`);
     assert.ok(t.casillas.every((x, j) => x !== t.casillas[(j + 1) % m.T])); assert.equal(new Set(t.casas.map(c => c.color)).size, t.casas.length); assert.equal(new Set(t.casas.map(c => c.figura)).size, t.casas.length); }
@@ -57,7 +57,7 @@ test('comer, soplar y salir de la cárcel', () => {
 });
 
 test('tres pares seguidos llevan una ficha a las puertas del cielo', () => {
-  let vio = 0; for (let s = 1; s < 6000 && vio < 6; s++) { J.semilla(s); const e = mesa(3, { fichas: 2 }), t = T(e), m = Q.medida(4), k = t.turno, f = Q.deCasa(t, k)[0], arriba = s % 2; if (arriba) f.p = m.T + 1; t.pares = 2; const fx = hace(e, { k: 'tirar' }); if (!fx.some(x => x.f === 'letrero' && /^Tres pares/.test(x.x))) continue; vio++;
+  let vio = 0; for (let s = 1; s < 6000 && vio < 6; s++) { J.semilla(s); const e = mesa(3, { fichas: 2 }), t = T(e), m = Q.medida(t.N), k = t.turno, f = Q.deCasa(t, k)[0], arriba = s % 2; if (arriba) f.p = m.T + 1; t.pares = 2; const fx = hace(e, { k: 'tirar' }); if (!fx.some(x => x.f === 'letrero' && /^Tres pares/.test(x.x))) continue; vio++;
     if (!arriba) { assert.equal(f.p, m.T); assert.notEqual(t.turno, k); continue; } assert.equal(f.p, m.meta); assert.equal(t.ev.t, 'reparte'); assert.equal(hace(e, { k: 'repartir', v: { [t.ev.id]: t.ev.n } }), null); const otro = e.jugadores.find(p => p.id !== t.ev.id).id; assert.equal(hace(e, { k: 'repartir', v: { [otro]: t.ev.n + 1 } }), null); assert.ok(hace(e, { k: 'repartir', v: { [otro]: t.ev.n } })); } assert.equal(vio, 6);
 });
 
@@ -95,4 +95,4 @@ test('la vista no lleva nada privado', () => {
 });
 
 test('los textos del tablero caben y se entienden', () => { for (const x of [...D.MISIONES, ...D.DESEOS, D.LIBRE]) assert.ok(x.length <= 90, x); for (const c of Object.values(D.CASILLAS)) assert.ok(c.nombre.length <= 18 && c.nota.length <= 48, c.nota); assert.equal(new Set(D.MISIONES).size, D.MISIONES.length); });
-test('la figura que alguien eligió no se la lleva otra persona', () => { const e = mesa(5); e.jugadores[4].figura = 0; e.jugadores[3].figura = 0; Q.montar(e); const f = T(e).casas.map(c => c.figura); assert.equal(f[3], 0); assert.equal(new Set(f).size, 5); assert.ok(f.every(x => x >= 0 && x < 8)); e.jugadores[3].figura = 6; Q.montar(e); assert.equal(T(e).casas[4].figura, 0); assert.equal(T(e).casas[3].figura, 6); });
+test('la figura que alguien eligió no se la lleva otra persona', () => { const e = mesa(5); e.jugadores[4].figura = 0; e.jugadores[3].figura = 0; Q.montar(e); const f = T(e).casas.map(c => c.figura); assert.equal(f[3], 0); assert.equal(new Set(f).size, 5); assert.ok(f.every(x => x >= 0 && x < FIGURAS.length)); e.jugadores[3].figura = 6; Q.montar(e); assert.equal(T(e).casas[4].figura, 0); assert.equal(T(e).casas[3].figura, 6); });
