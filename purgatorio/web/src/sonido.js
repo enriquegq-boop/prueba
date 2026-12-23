@@ -1,0 +1,23 @@
+// Efectos sintetizados: no hay archivos de audio ni licencias de por medio.
+let ax, sal, ruido; export const estado = { sonido: true, vibra: true };
+function abrir() {
+  if (!ax) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; ax = new A(); const c = ax.createDynamicsCompressor(); c.threshold.value = -14; sal = ax.createGain(); sal.gain.value = .8; sal.connect(c).connect(ax.destination); ruido = ax.createBuffer(1, ax.sampleRate * 2, ax.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  if (ax.state === 'suspended') ax.resume(); return true;
+}
+const nota = (f, d, { v = .3, tipo = 'sine', a = .005, t = 0, f2 } = {}) => { const o = ax.createOscillator(), g = ax.createGain(), T = ax.currentTime + t; o.type = tipo; o.frequency.setValueAtTime(f, T); if (f2) o.frequency.exponentialRampToValueAtTime(f2, T + d); g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(v, T + a); g.gain.exponentialRampToValueAtTime(.0001, T + d); o.connect(g).connect(sal); o.start(T); o.stop(T + d + .05); };
+const soplo = (d, f1, f2, { v = .4, q = 1, a = .3, t = 0, tipo = 'bandpass' } = {}) => { const s = ax.createBufferSource(), g = ax.createGain(), k = ax.createBiquadFilter(), T = ax.currentTime + t; s.buffer = ruido; k.type = tipo; k.Q.value = q; k.frequency.setValueAtTime(f1, T); k.frequency.exponentialRampToValueAtTime(f2, T + d); g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(v, T + d * a); g.gain.exponentialRampToValueAtTime(.0001, T + d); s.connect(k).connect(g).connect(sal); s.start(T, Math.random()); s.stop(T + d + .05); };
+const FX = {
+  toque: () => { nota(520, .06, { v: .12, tipo: 'triangle', f2: 380 }); }, carta: () => { soplo(.5, 700, 2600, { v: .35 }); soplo(.45, 900, 2200, { v: .22, t: .45 }); soplo(.4, 700, 1500, { v: .18, t: .9 }); },
+  cae: () => { nota(130, .22, { v: .5, f2: 60 }); soplo(.08, 2600, 900, { v: .4, a: .02 }); }, voltea: () => { soplo(.32, 900, 3200, { v: .4 }); nota(180, .12, { v: .25, t: .3, f2: 90 }); },
+  sube: () => { [523, 659, 784, 1047].forEach((f, i) => nota(f, .7, { v: .16, t: i * .07 })); soplo(.6, 800, 4200, { v: .14 }); }, arde: () => { soplo(.8, 1400, 240, { v: .5, a: .12, tipo: 'lowpass' }); nota(92, .7, { v: .3, tipo: 'sawtooth', f2: 46, a: .03 }); },
+  tic: () => { nota(1500, .035, { v: .2, tipo: 'square', f2: 700 }); }, roza: () => { soplo(.12, 500, 900, { v: .14 }); nota(2100, .05, { v: .04 }); },
+  campana: () => { [[660, .3], [1320, .16], [1986, .1], [2790, .05]].forEach(([f, v]) => nota(f, 1.8, { v })); }, brindis: () => { [[2350, .16], [3480, .1], [5210, .06]].forEach(([f, v]) => nota(f, .9, { v })); [[2600, .1], [3900, .06]].forEach(([f, v]) => nota(f, .8, { v, t: .06 })); },
+  pulso: () => { nota(210, .07, { v: .4, tipo: 'triangle', f2: 120 }); }, mecha: () => { soplo(.3, 5200, 4300, { v: .05, q: .7, a: .5 }); }, explota: () => { soplo(1.7, 2400, 70, { v: 1, a: .01, tipo: 'lowpass' }); nota(120, 1.3, { v: .9, f2: 28 }); nota(58, 1.6, { v: .6, tipo: 'triangle', f2: 24 }); },
+  gong: () => { [[98, .5], [147, .22], [233, .12], [311, .08]].forEach(([f, v]) => nota(f, 2.4, { v, a: .02 })); },
+};
+const VIBRA = { toque: '8', cae: '28', voltea: '12,40,20', tic: '6', campana: '30', brindis: '40,50,40', arde: '60', explota: '0,500,80,300', gong: '90', pulso: '10' };
+export function sonar(n) {
+  if (estado.vibra && VIBRA[n]) try { window.Native ? window.Native.vibrar(VIBRA[n]) : navigator.vibrate?.(VIBRA[n].split(',').map(Number)); } catch { /* sin vibración */ }
+  if (estado.sonido && FX[n]) try { abrir() && FX[n](); } catch { /* sin audio */ }
+}
+export const callar = si => { if (ax) si ? ax.suspend() : ax.resume(); };

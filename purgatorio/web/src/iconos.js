@@ -1,0 +1,17 @@
+import { html } from 'htm/preact';
+const S = (d, v = 24) => html`<svg viewBox=${`0 0 ${v} ${v}`} aria-hidden="true">${d}</svg>`;
+const L = d => S(html`<path d=${d} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`);
+export const I = {
+  atras: L('M15 5l-7 7 7 7'), menu: L('M4 7h16M4 12h16M4 17h16'), cerrar: L('M6 6l12 12M18 6L6 18'), mas: L('M12 5v14M5 12h14'), borrar: L('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'), voltear: L('M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5'),
+  reloj: L('M12 8v5l3 2M9 2h6M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z'), compartir: L('M12 15V3M8 7l4-4 4 4M5 13v7h14v-7'), escudo: L('M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6l8-3Z'), otra: L('M7 3h10v18H7ZM12 9v6M9 12h6'), dado: L('M5 5h14v14H5ZM9 9h.01M15 15h.01M12 12h.01'), listo: L('M5 13l4 4L19 7'), deshacer: L('M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3'), editar: L('M4 20h4L19 9l-4-4L4 16v4Z'),
+};
+const M = d => S(d, 64);
+export const MODO = {
+  cartas: M(html`<g stroke="#4a1a0c" stroke-width="2.500" stroke-linejoin="round"><rect x="9" y="17" width="24" height="36" rx="3" transform="rotate(-14 21 35)" fill="#2f6fb5"/><rect x="31" y="17" width="24" height="36" rx="3" transform="rotate(14 43 35)" fill="#a8141f"/><rect x="20" y="12" width="24" height="38" rx="3" fill="#fdf1d6"/></g><path d="M32 22c4 6 7 8 7 13a7 7 0 0 1-14 0c0-5 4-7 7-13Z" fill="#dca63c"/>`),
+  ruleta: M(html`<circle cx="32" cy="35" r="24" fill="#e9b64b" stroke="#4a1a0c" stroke-width="2.500"/>${[0, 1, 2, 3, 4, 5].map(i => html`<path d="M32 35V15A20 20 0 0 1 49.300 25Z" transform=${`rotate(${i * 60} 32 35)`} fill=${['#2f6fb5', '#fdf1d6', '#a8141f', '#e9b64b', '#23694b', '#fdf1d6'][i]}/>`)}<circle cx="32" cy="35" r="5" fill="#4a1a0c"/><path d="M27 5h10l-5 12Z" fill="#4a1a0c"/>`),
+  botella: M(html`<g transform="rotate(38 32 32)" stroke="#4a1a0c" stroke-width="2.500" stroke-linejoin="round"><path d="M28 4h8v12c0 4 7 6 7 13v28a4 4 0 0 1-4 4H25a4 4 0 0 1-4-4V29c0-7 7-9 7-13Z" fill="#2f9a62"/><path d="M21 34h22v15H21Z" fill="#fdf1d6"/><path d="M28 4h8v5h-8Z" fill="#dca63c"/></g>`),
+  nunca: M(html`<g stroke="#4a1a0c" stroke-width="2.500" stroke-linejoin="round"><path d="M14 16h30l-4 42H18Z" fill="#fdf1d6"/><path d="M15.500 28h27L40 58H18Z" fill="#e9862b"/><path d="M43 24h7a6 6 0 0 1 6 6v8a8 8 0 0 1-8 8h-6" fill="none" stroke-width="4"/></g><g fill="#fff6e2"><circle cx="20" cy="17" r="6"/><circle cx="29" cy="14" r="7"/><circle cx="38" cy="17" r="6"/></g>`),
+  quien: M(html`<path d="M28 6c3 0 5 2 5 5v18l14 4c5 1 7 4 6 9l-2 11c-1 5-4 7-9 7H30c-4 0-6-1-8-4L11 40c-3-5 3-9 7-6l5 5V11c0-3 2-5 5-5Z" fill="#f1c39a" stroke="#4a1a0c" stroke-width="2.500" stroke-linejoin="round" transform="rotate(8 32 32)"/>`),
+  bomba: M(html`<circle cx="28" cy="38" r="20" fill="#2a2530" stroke="#4a1a0c" stroke-width="2.500"/><path d="M40 20l6 6" stroke="#2a2530" stroke-width="10"/><path d="M45 20c4-6 9-5 11-10" fill="none" stroke="#e3cf9d" stroke-width="3.500" stroke-linecap="round"/><path d="M57 2l1.500 5L64 8l-5 2.500L58 16l-3-4.500L50 11l4-3.500Z" fill="#ff9d2e"/><path d="M17 32a12 12 0 0 1 9-8" stroke="#8d849a" stroke-width="3.500" fill="none" stroke-linecap="round"/>`),
+  caos: M(html`<path d="M32 3l7 15 16-3-5 15 12 10-16 4-1 16-13-9-13 9-1-16L2 40l12-10L9 15l16 3Z" fill="#dca63c" stroke="#4a1a0c" stroke-width="2.500" stroke-linejoin="round"/><path d="M32 20c5 7 9 10 9 17a9 9 0 0 1-18 0c0-7 6-10 9-17Z" fill="#a8141f"/><path d="M32 33c2 3 4 4 4 7a4 4 0 0 1-8 0c0-3 3-4 4-7Z" fill="#ffc94f"/>`),
+};

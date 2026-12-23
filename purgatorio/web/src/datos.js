@@ -1,0 +1,460 @@
+// Contenido del juego. Cada entrada: [nivel 1-4, texto, etiquetas]
+// {j} y {k}: otras personas de la mesa · {t2}: «2 tragos», según la fuerza elegida
+// Etiquetas: b beso · c contacto · r ropa · f celular o redes
+const q = (nivel, lista) => lista.map(x => Array.isArray(x) ? [nivel, x[0], x[1]] : [nivel, x, '']);
+
+export const MAZOS = {
+  cielo: {
+    pregunta: [
+      ...q(1, [
+        '¿Cuál es la mentira más tonta que has dicho para no salir de tu casa?',
+        '¿Qué canción te da pena admitir que te sabes completa? Demuéstralo con el coro.',
+        '¿Quién de esta mesa te cayó mal al principio y qué te hizo cambiar?',
+        'Si tuvieras que vivir un mes con alguien de aquí, ¿con quién sería y qué regla le pondrías?',
+        '¿Qué es lo más ridículo por lo que has llorado con tragos encima?',
+        '¿Cuál fue tu peor corte de cabello y quién te dejó salir así a la calle?',
+        '¿Qué apodo te pusieron y todavía te persigue?',
+        '¿Qué harías si amanecieras un día en el cuerpo de {j}?',
+        '¿Cuál es el peor regalo que has fingido amar?',
+        '¿Qué buena acción hiciste solo para que alguien te viera?',
+        '¿Qué te da orgullo en secreto, aunque nadie te lo haya celebrado?',
+      ]),
+      ...q(2, [
+        '¿Qué es lo más cursi que has hecho por alguien que te gustaba?',
+        '¿Cuál ha sido tu cita más desastrosa? Con detalles.',
+        '¿Qué es lo primero que miras de alguien que te gusta? «Los ojos» no vale.',
+        '¿Con quién de aquí tendrías una primera cita y a dónde irían?',
+        '¿Cuál es tu táctica de conquista que nunca falla... y cuándo falló?',
+        '¿Qué mensaje mandaste con tragos encima y te quisiste morir al día siguiente?',
+        '¿Cuál fue tu peor beso y de quién fue la culpa?',
+        '¿A quién de aquí le darías tu celular desbloqueado durante una hora?',
+        '¿Cuánto es lo máximo que has tardado en contestar a propósito para hacerte rogar?',
+        '¿Por qué celebridad dejarías a tu pareja, si la tienes o la tuvieras?',
+        '¿Quién de aquí daría el mejor discurso en tu boda y quién lo arruinaría?',
+      ]),
+      ...q(3, [
+        '¿Cuál es tu punto débil? Ese que, si te lo tocan, ya perdiste.',
+        '¿Cuál es el coqueteo más descarado que te ha funcionado?',
+        '¿Con quién de aquí tuviste un sueño que no contaste? Este es el momento.',
+        '¿Qué prenda, puesta en otra persona, te derrite sin remedio?',
+        '¿Qué piropo te haría caer de verdad? Dilo con la voz con la que te gustaría oírlo.',
+        'Describe tu beso ideal en tres palabras. La mesa le pone nota.',
+        '¿Qué te parece sexy y al resto le parecería rarísimo?',
+        'Cuenta tu mejor noche con alguien: primero la versión para tu abuela y luego la real.',
+        '¿Te has enamorado de alguien en una sola noche? ¿Qué pasó al amanecer?',
+        '¿A quién de aquí mirarías cinco segundos de más?',
+      ]),
+      ...q(4, [
+        '¿Qué es lo más tierno que haces justo después de tener sexo?',
+        '¿Qué canción pondrías en la cama y cuál está prohibida para siempre?',
+        '¿Cuál fue tu primera vez más torpe? No hacen falta nombres.',
+        '¿Qué te gustaría que te pidieran más seguido en la intimidad?',
+        '¿Qué nota te pones en la cama, del 1 al 10, y cuál te pondría tu último ligue?',
+        '¿Qué es lo más gracioso que te ha pasado en plena acción?',
+        '¿Luz prendida, luz apagada o que decida el destino? Defiende tu postura.',
+        '¿Cuánto es lo más que has aguantado sin nada de nada y cómo sobreviviste?',
+        '¿Qué palabra te apaga al instante si te la dicen en la cama?',
+        '¿Qué detalle romántico te termina quitando la ropa?',
+      ]),
+    ],
+    reto: [
+      ...q(1, [
+        'Bendice el vaso de cada persona con una frase inventada. Quien se ría bebe {t1}.',
+        'Haz un brindis de 20 segundos por {j} como si fuera el día de su boda.',
+        'Narra lo que hace {j} con voz de documental de animales durante 30 segundos.',
+        'Canta el coro de la canción que elija {j}, en versión de iglesia.',
+        'Di tres veces y rápido: «Tres tristes tigres tragaban trigo en un trigal». Si fallas, {t2}.',
+        'Imita a alguien de la mesa sin decir quién es. Si nadie adivina, {t2}.',
+        'Reparte {t3} entre quienes quieras, con un motivo divino para cada trago.',
+        'Convence a la mesa en 30 segundos de que mereces ir al cielo. Votan: si pierdes, {t2}.',
+        'Quédate como estatua 30 segundos mientras intentan hacerte reír. Si te ríes, {t2}.',
+        'Baila 20 segundos sin música y con cara de funeral.',
+      ]),
+      ...q(2, [
+        'Dile a {j} tres piropos seguidos sin reírte. Si te ríes, {t2}.',
+        'Mírense a los ojos tú y {j} durante 30 segundos. Quien se ría primero bebe {t2}.',
+        'Declárale tu amor a la botella más cercana como en final de telenovela.',
+        ['Llama a alguien de confianza, dile que le quieres muchísimo y cuelga sin explicar nada.', 'f'],
+        'Improvisa un poema de cuatro versos para {j}. Si no rima, {t2}.',
+        ['Baila una canción lenta con {j} durante 30 segundos.', 'c'],
+        'Inventa la historia de cómo {j} y {k} se enamoraron. Mínimo tres escenas.',
+        ['Dale un masaje de hombros a {j} durante 30 segundos.', 'c'],
+        'Pídele matrimonio a {j} usando como anillo lo primero que encuentres.',
+        ['Enseña la foto más antigua de tu galería y cuenta qué pasaba ese día.', 'f'],
+      ]),
+      ...q(3, [
+        ['Susúrrale a {j} lo más dulce y atrevido que se te ocurra. Si se sonroja, reparte {t2}.', 'c'],
+        ['Dale a {j} un beso en la mejilla a cámara lenta. La mesa pone la música de fondo.', 'b'],
+        'Pasarela de ángel caído: ida, vuelta y mirada matadora a {j}.',
+        ['Que {j} te enseñe su mejor paso de baile. Ahora háganlo juntos, sin distancia.', 'c'],
+        'Dile a cada persona de la mesa qué es lo más atractivo que tiene.',
+        ['Toma de la mano a {j} hasta tu próximo turno. Si se sueltan, {t2} por cabeza.', 'c'],
+        'Recrea tu primer beso usando tu propia mano. Con diálogos.',
+        ['Abraza a {j} durante 20 segundos, sin hablar. Quien hable primero bebe {t2}.', 'c'],
+        ['Deja que {j} elija tu foto de perfil hasta mañana.', 'f'],
+        'Coquetea con {j} usando solo frases de iglesia.',
+      ]),
+      ...q(4, [
+        ['Escribe con el dedo una palabra en la espalda de {j}. Si la adivina, bebes {t2}.', 'c'],
+        ['Dale a {j} un beso en el cuello. Lento: los ángeles no tienen prisa.', 'b'],
+        ['Beso de pico con {j}, si dice que sí. Si dice que no, bendice su vaso y sigan.', 'b'],
+        'Pon tu mejor cara de «ven aquí» a cada persona de la mesa. Quien se ría bebe {t2}.',
+        ['Masajea las manos de {j} sosteniéndole la mirada durante 45 segundos.', 'c'],
+        'Cuenta tu mejor noche en 30 segundos usando solo gestos.',
+        ['Quítate una prenda con elegancia celestial. Los calcetines cuentan.', 'r'],
+        ['Bebe de tu vaso sin usar las manos: te lo da {j}, mirándote a los ojos.', 'c'],
+        ['Dile al oído a {j} una fantasía tuya, versión suave. La mesa no puede preguntar.', 'c'],
+        'Lee en voz alta, como si fuera poesía erótica, la etiqueta de una botella.',
+      ]),
+    ],
+  },
+
+  tierra: {
+    pregunta: [
+      ...q(1, [
+        '¿Qué es lo más caro que has roto y cómo te libraste?',
+        '¿Cuál es la peor excusa que has dado para faltar al trabajo o a clases?',
+        '¿A quién de esta mesa le debes dinero, un favor o una disculpa?',
+        '¿Qué es lo más vergonzoso que te ha pasado en una fiesta?',
+        '¿Quién de aquí caería primero en una película de terror y por qué?',
+        '¿Qué es lo más raro que has comido a las cuatro de la mañana?',
+        '¿Qué costumbre asquerosa tienes cuando nadie te ve?',
+        '¿Cuál fue tu última búsqueda en internet? La de verdad.',
+        '¿A quién de aquí llamarías para que te saque de la cárcel y a quién jamás?',
+        '¿En qué te gastaste dinero y todavía te da vergüenza decir cuánto?',
+      ]),
+      ...q(2, [
+        '¿Has revisado el celular de alguien? ¿Qué encontraste?',
+        '¿A quién le das «me gusta» solo para que recuerde que existes?',
+        '¿Qué conversación de tu celular no quisieras que leyera nadie de aquí?',
+        '¿A quién bloqueaste y por qué se lo merecía?',
+        '¿Cuál es el chisme más jugoso que puedes contar sin que te maten?',
+        '¿Cuál fue tu peor despertar después de una fiesta?',
+        '¿A cuántas personas has besado en una misma noche?',
+        '¿Qué harías si tu ex entrara por esa puerta ahora mismo?',
+        '¿Qué es lo más intenso que has hecho por celos?',
+        '¿Has fingido tener pareja, o no tenerla? ¿Para qué?',
+      ]),
+      ...q(3, [
+        '¿Te ha gustado la pareja de alguien que conoces? Con nombre o con {t2}.',
+        '¿Con quién de aquí compartirías cama en un viaje sin poner una almohada en medio?',
+        '¿Cuál es tu mejor historia de una sola noche?',
+        '¿A quién de aquí le has mirado algo más que la cara esta noche?',
+        '¿Has vuelto con un ex solo por una noche? ¿Valió la pena?',
+        '¿Cuál es el lugar más público donde has besado como si no hubiera nadie?',
+        '¿Qué mentira dijiste en una cita para que la noche no terminara ahí?',
+        '¿Cuál es tu récord de tiempo entre conocer a alguien y besarle?',
+        '¿Con quién de aquí empezarías algo... o repetirías?',
+        '¿Qué es lo más atrevido que has mandado por mensaje?',
+      ]),
+      ...q(4, [
+        '¿Cuál es el lugar más incómodo donde lo has hecho?',
+        '¿Te han descubierto en plena acción? ¿Quién fue y qué dijo?',
+        '¿Has fingido un orgasmo? ¿Te creyeron?',
+        '¿Qué es lo más raro que te han pedido en la cama y qué contestaste?',
+        '¿Cuál es tu récord en un solo día? La mesa decide si te cree.',
+        '¿Qué juguete o accesorio has usado, o te da curiosidad?',
+        '¿Cuál es la peor excusa que has puesto para irte después de hacerlo?',
+        'Carro, playa, cocina o elevador: ordénalos y justifica con experiencia.',
+        '¿Has olvidado el nombre de alguien en el peor momento? ¿Cómo lo resolviste?',
+        '¿Cuál es tu regla de oro en la cama?',
+      ]),
+    ],
+    reto: [
+      ...q(1, [
+        ['Muestra la última foto de tu galería y explícala sin mentir.', 'f'],
+        'Haz 10 sentadillas recitando el abecedario. Si te equivocas, {t2}.',
+        'Véndele a {j} cualquier objeto de la mesa en 30 segundos. Si no lo compra, {t2}.',
+        ['Deja que {j} te peine como quiera. Te quedas así dos turnos.', 'c'],
+        'Regaña a {j} imitando a tu mamá, a tu jefe o a tu peor profe.',
+        'Cuenta qué hiciste ayer sin usar la letra «a» durante 30 segundos. Si fallas, {t2}.',
+        ['Lee tu último mensaje enviado con voz de villano.', 'f'],
+        'Cruza la habitación con un vaso de plástico vacío en la cabeza. Si se cae, {t2}.',
+        'Di el apellido de tres personas de aquí. Cada fallo, {t1}.',
+        'Piedra, papel o tijera contra {j}, a ganar dos. Quien pierda bebe {t2}.',
+      ]),
+      ...q(2, [
+        ['Que {j} elija un emoji y a quién se lo mandas. Sin explicaciones.', 'f'],
+        ['Sube una historia que diga «Ya lo superé». No aclares nada hasta mañana.', 'f'],
+        ['Lee el último mensaje de tu chat más reciente con drama de telenovela.', 'f'],
+        ['Enseña tu tiempo de pantalla de hoy y la app que más usas.', 'f'],
+        ['Intercambia una prenda o accesorio con {j} hasta tu próximo turno.', 'r'],
+        ['Llama a alguien y cántale «Feliz cumpleaños» completo, aunque no sea su día.', 'f'],
+        'Anuncia a {j} como si buscara pareja: 30 segundos de virtudes y defectos.',
+        'Entrevista a {j} como reportero de chismes sobre su peor cita. Tienes 45 segundos.',
+        'Habla con acento de otro país hasta tu próximo turno. Si se te olvida, {t1}.',
+        'Cuenta un chiste. Si alguien se ríe, reparte {t3}. Si no, te los bebes.',
+      ]),
+      ...q(3, [
+        ['Mándale a tu último ligue «¿andas por ahí?» y deja el celular boca arriba en la mesa.', 'f'],
+        ['Dale a {j} tu celular 30 segundos: solo puede ver tus fotos favoritas.', 'f'],
+        'Baila con una silla como si fuera tu gran amor durante 30 segundos.',
+        ['Sostengan una servilleta entre tu boca y la de {j} hasta contar diez. Si se cae, {t2} por cabeza.', 'b'],
+        'Cambia una confesión con {j}: cada quien cuenta algo que nadie aquí sepa.',
+        'La mesa te hace tres preguntas de sí o no. Contesta sin pensar.',
+        ['Pásale un hielo a {j} sin que nadie use las manos.', 'b'],
+        'Enseña cómo coqueteas en una barra. {j} hace de tu conquista y te pone nota.',
+        ['Lee los tres últimos mensajes que le mandaste a alguien que te gusta.', 'f'],
+        ['Siéntate en las piernas de {j} hasta tu próximo turno.', 'c'],
+      ]),
+      ...q(4, [
+        ['Beso de tres segundos con {j}, si se antoja de ambos lados. La mesa cuenta.', 'b'],
+        'Representa tu posición favorita sin palabras y sin ayuda. Si alguien adivina, reparte {t3}.',
+        ['Quítale a {j} un accesorio usando solo los dientes: pulsera, gorra, lo que te deje.', 'b'],
+        'Di el nombre de {j} como si anoche te hubiera cambiado la vida.',
+        ['Con los ojos vendados, toca la mano de tres personas y di quiénes son. Cada fallo, {t1}.', 'c'],
+        'Simulen tú y {j} una llamada picante de 30 segundos. Quien se ría bebe {t2}.',
+        'Narra tu peor experiencia en la cama como un partido de futbol. Tienes 45 segundos.',
+        ['Muérdele suave el lóbulo de la oreja a {j} y susúrrale «de nada».', 'b'],
+        ['Tómate {t1} con la sal puesta en la mano de {j}.', 'b'],
+        ['Que {j} te ponga una canción y te dirija como coreógrafo sexy durante 30 segundos.', 'c'],
+      ]),
+    ],
+  },
+
+  infierno: {
+    pregunta: [
+      ...q(1, [
+        '¿Qué es lo peor que le has hecho a alguien y todavía te da risa?',
+        '¿A quién de aquí venderías por un millón? ¿Por qué tan barato?',
+        '¿Qué venganza planeaste y sí cumpliste?',
+        '¿Cuál es el peor defecto de {j}? Y ahora el tuyo, para que sea justo.',
+        '¿Qué pecado capital te describe mejor? Cuenta la prueba más reciente.',
+        '¿A quién de aquí dejarías en visto para siempre?',
+        '¿Qué es lo más mezquino que has hecho por dinero?',
+        '¿De qué te has reído en el peor momento posible?',
+        '¿Qué harías en una noche en la que nadie pudiera juzgarte ni acordarse?',
+        '¿Qué le has criticado a alguien de aquí a sus espaldas? Dilo de frente.',
+      ]),
+      ...q(2, [
+        '¿Has sido infiel o lo pensaste en serio? Cuenta hasta donde te atrevas.',
+        'De esta mesa: ¿a quién besas, con quién te casas y a quién bloqueas?',
+        '¿Cuál es la mentira más grande que le sostuviste a una pareja?',
+        '¿Con qué ex volverías una sola noche?',
+        '¿Quién de la mesa coquetea mejor y quién da pena?',
+        '¿Has besado por apuesta, por despecho o por aburrimiento? Elige y cuenta.',
+        '¿Qué es lo más tóxico que has hecho y volverías a hacer?',
+        '¿A quién investigaste en redes esta semana? ¿Hasta qué año llegaste?',
+        '¿Qué persona completamente prohibida te ha gustado?',
+        '¿Qué le dirías a tu ex si supieras que mañana no se va a acordar?',
+      ]),
+      ...q(3, [
+        '¿Con quién de aquí tendrías una aventura si fuera secreto para siempre?',
+        '¿Cuál es tu fantasía más difícil de confesar? Da al menos una pista.',
+        '¿Qué es lo más caliente que te ha pasado donde no debía pasar?',
+        '¿Has estado con dos personas del mismo grupo de amigos? ¿Se enteraron?',
+        '¿Cuál es el mensaje más subido de tono que has recibido?',
+        '¿Qué te prende y nadie en esta mesa sospecharía?',
+        '¿Prefieres mandar o que te manden? Explica con un ejemplo real.',
+        '¿Qué pasaría si {j} y tú se quedaran dos horas en un elevador?',
+        '¿Quién de aquí crees que esconde más en la intimidad?',
+        '¿Qué límite cruzaste una vez y no te arrepientes?',
+      ]),
+      ...q(4, [
+        '¿Has hecho un trío o te gustaría? ¿Con qué condiciones?',
+        '¿Cuál es tu posición favorita y por qué es tu firma?',
+        '¿Qué es lo más salvaje que has hecho en la cama?',
+        '¿Dónde te gustan más los besos, sin contar la boca?',
+        '¿Con quién de aquí tendrías una noche sin reglas? Contesta o bebe {t3}.',
+        '¿Qué fantasía cumpliste y resultó una decepción?',
+        '¿Cuál es tu mayor fetiche? «Nada raro» no vale como respuesta.',
+        '¿Cuándo hiciste más ruido del debido y quién lo escuchó?',
+        'Si tu vida íntima fuera una película, ¿cómo se llamaría y qué dirían los críticos?',
+        '¿Qué es lo primero que le quitas a alguien: la ropa, la vergüenza o la paciencia? Da un ejemplo.',
+      ]),
+    ],
+    reto: [
+      ...q(1, [
+        'Condena a dos personas: beben {t2} cada una. Di en voz alta su pecado.',
+        'Di un defecto de cada persona de la mesa en menos de 30 segundos. Con cariño.',
+        'Haz tu mejor risa malvada. Si no da miedo, {t2}.',
+        'Vende tu alma: ofrécele algo a {j} para que beba {t3} por ti. Si no acepta, bebes tú.',
+        'Confiesa algo que hiciste esta semana y que nadie aquí sabe.',
+        'Baila tu propio exorcismo durante 20 segundos.',
+        'Insulta a {j} durante 20 segundos usando solo frutas y verduras.',
+        'Aguanta 30 segundos sin reírte mientras te cuentan lo peor que tienen. Si pierdes, {t3}.',
+        'Acusa a alguien de un pecado inventado. La mesa vota: si es culpable bebe {t2}; si no, bebes tú.',
+        'La mesa elige tu castigo: 15 sentadillas, cantar un himno o {t3}.',
+      ]),
+      ...q(2, [
+        ['Deja que {j} escriba tu próxima historia. Se queda 10 minutos.', 'f'],
+        'Hazle a {j} una escena de celos de 30 segundos, sin ningún contexto.',
+        ['Come algo de la mano de {j} sin usar las tuyas.', 'c'],
+        'Di quién de la mesa te parece más atractivo. «Todo el mundo» no vale.',
+        'Baila hasta abajo durante 30 segundos. La mesa hace el coro.',
+        'Ruégale a {j} que vuelva contigo durante 30 segundos, como si fuera tu ex.',
+        ['Busca «te extraño» en tus chats y lee el primer resultado.', 'f'],
+        ['Quítate los zapatos y un accesorio. Aquí abajo hace calor.', 'r'],
+        'Ordena a la mesa de menos a más pecado y defiende el primer lugar.',
+        'Duelo de miradas con {j}, sin parpadear. Quien pierda bebe {t3}.',
+      ]),
+      ...q(3, [
+        'Baila para {j} como si te debiera dinero: 30 segundos, sin tocar.',
+        ['Dale a {j} un beso donde elija: mano, mejilla o cuello.', 'b'],
+        ['Dile al oído a {j} qué harías si estuvieran a solas. {j} decide si lo cuenta.', 'c'],
+        ['Quítate una prenda o bebe {t3}. Tú eliges tu infierno.', 'r'],
+        ['Pasa un hielo por el cuello de {j} durante 10 segundos.', 'c'],
+        ['Que {j} te ponga en una pose. Te quedas así hasta que alguien se ría.', 'c'],
+        ['Manda «tenemos que hablar» a alguien de confianza y no contestes en dos turnos.', 'f'],
+        ['Haz un striptease completo... de un solo calcetín.', 'r'],
+        ['Pásale a {j} una papita, fruta o dulce de boca a boca.', 'b'],
+        ['Recrea con {j} el póster de una película romántica. Alguien toma la foto.', 'c'],
+      ]),
+      ...q(4, [
+        ['Beso de cinco segundos con {j}, solo si la idea les gusta a ambos lados.', 'b'],
+        ['Baile de silla para {j}: 30 segundos y la mesa pone la música.', 'c'],
+        ['Tómate {t1} con la sal puesta en el cuello de {j}.', 'b'],
+        ['Quítate una prenda: {j} propone tres y tú vetas dos.', 'r'],
+        ['Cierra los ojos: quienes quieran te dan un beso en la mejilla. Adivina de quién es cada uno.', 'b'],
+        'Describe tu noche ideal con tu celebridad favorita. Antes, la mesa te prohíbe tres palabras.',
+        'Haz los sonidos de una noche inolvidable durante 10 segundos. Si te ríes, {t3}.',
+        ['Cambia de camiseta con {j}. Aquí o en el baño, ustedes deciden.', 'r'],
+        ['Un minuto a solas con {j} en otro cuarto. Nadie puede preguntar qué pasó.', 'c'],
+        ['Besa a {j} en el cuello mientras la mesa cuenta hasta cinco.', 'b'],
+      ]),
+    ],
+  },
+};
+
+export const NUNCA = [
+  ...q(1, [
+    'he fingido una llamada para escapar de alguien', 'me he quedado dormido o dormida en una fiesta', 'he llorado en un baño ajeno',
+    'he culpado a otra persona de algo que hice yo', 'he saludado a quien no me estaba saludando', 'me he reído en un velorio o en una misa',
+    'he mandado un audio y lo he borrado con pánico', 'he comido algo que se cayó al piso y lo he negado', 'he inventado una enfermedad para no ir',
+    'he hablado mal de alguien que estaba justo detrás', 'he perdido el celular teniéndolo en la mano', 'he robado un vaso de un bar',
+  ]),
+  ...q(2, [
+    'he besado a alguien de esta mesa', 'le he escrito a un ex con tragos encima', 'he besado a dos personas en la misma noche',
+    'he salido con alguien solo por la comida', 'he revisado el perfil de alguien hasta sus fotos de hace cinco años', 'he usado una app de citas teniendo pareja',
+    'me he besado con alguien sin saber su nombre', 'he dicho «te quiero» sin sentirlo', 'he coqueteado para no pagar', 'he mentido sobre cuántas personas he besado',
+    'me ha gustado alguien que salía con una persona amiga', 'he tenido un amor de una sola noche',
+  ]),
+  ...q(3, [
+    'he mandado una foto atrevida', 'he despertado sin saber dónde estaba', 'me he metido desnudo o desnuda al agua', 'he tenido un ligue en el trabajo o en la escuela',
+    'he tenido amigos con derechos', 'he fantaseado con alguien de esta mesa', 'me he escapado de una casa al amanecer', 'he besado a alguien prohibido',
+    'he tenido una cita con dos personas el mismo día', 'he jugado a algo parecido a esto y terminé en otra cama', 'me han dejado marcas que tuve que esconder', 'he salido con alguien mucho mayor',
+  ]),
+  ...q(4, [
+    'lo he hecho en un carro', 'lo he hecho en la playa o en una alberca', 'he fingido un orgasmo', 'lo he hecho con alguien en el cuarto de al lado escuchando',
+    'he usado juguetes', 'he participado en un trío', 'lo he hecho en casa ajena durante una fiesta', 'he tenido sexo con un ex después de terminar',
+    'he olvidado un nombre en plena acción', 'lo he hecho en un baño público', 'he usado disfraz o juego de roles', 'he pasado un día entero sin salir de la cama, y no por sueño',
+  ]),
+];
+
+export const QUIEN = [
+  ...q(1, [
+    'terminar la noche durmiendo en el sillón', 'gastarse la renta en una tontería', 'llorar viendo un comercial', 'perderse camino al baño',
+    'hacerse famoso o famosa por algo ridículo', 'llegar tarde a su propia boda', 'sobrevivir a un apocalipsis zombi', 'pedir otra ronda cuando ya están cerrando',
+    'pelearse con un pato', 'contar el mismo chiste por quinta vez',
+  ]),
+  ...q(2, [
+    'escribirle a su ex esta noche', 'enamorarse en una semana', 'terminar besando a alguien hoy', 'casarse en Las Vegas y no acordarse',
+    'coquetear con quien sirve los tragos', 'tener una cuenta secreta', 'enamorarse de quien no debe', 'inventar una vida entera en una primera cita',
+    'desaparecer de la fiesta sin despedirse', 'dar el primer beso',
+  ]),
+  ...q(3, [
+    'tener una aventura en un viaje', 'terminar sin camiseta antes de la medianoche', 'mandar una foto atrevida al chat equivocado', 'besar a alguien de esta mesa',
+    'tener un ligue en la oficina', 'salir por la ventana para que no le vean', 'enseñarle a coquetear a los demás', 'volver con su ex tres veces más',
+    'hacer un baile sexy sin que se lo pidan', 'tener el historial más peligroso',
+  ]),
+  ...q(4, [
+    'hacerlo en un lugar público', 'tener más juguetes que excusas', 'aceptar un trío sin preguntar con quién', 'despertar a los vecinos',
+    'tener un cajón que nadie debe abrir', 'olvidar un nombre en plena acción', 'llevar la cuenta en una lista', 'romper una cama',
+    'escribir una novela erótica basada en hechos reales', 'ser completamente distinto o distinta con la luz apagada',
+  ]),
+];
+
+// Botella: {a} giró, {b} salió señalado
+export const PACTOS = [
+  ...q(1, [
+    '{a} y {b}: inventen un saludo secreto en 20 segundos. Se usa toda la noche.', '{b} cuenta su primera impresión de {a}. Sin filtro.',
+    '{a} imita a {b} hasta que le toque a otra persona.', 'Digan a la vez quién de los dos es más intenso. Si coinciden, reparten {t3}; si no, beben {t2}.',
+    '{b} le hace a {a} una pregunta que siempre quiso hacerle.', 'Pulso de pulgares entre {a} y {b}. Quien pierda bebe {t2}.',
+    '{a} adivina el signo, la comida favorita y el mayor miedo de {b}. Cada fallo, {t1}.', 'Canten a dúo un coro completo. Si la mesa no aplaude, {t2} por cabeza.',
+  ]),
+  ...q(2, [
+    '{a} le dice a {b} tres cosas que le gustan de su persona. La tercera no puede ser inocente.', ['{a} y {b} se toman una foto fingiendo que son pareja.', 'c'],
+    '{b} elige: responder una pregunta atrevida de {a} o beber {t3}.', ['Bailen con las frentes juntas durante 20 segundos.', 'c'],
+    'Improvisen su primera cita, 30 segundos cada escena: la llegada y la cuenta.', ['Brinden con los brazos entrelazados y beban {t1}.', 'c'],
+    '{a} describe el tipo ideal de {b}. {b} dice cuánto acertó.', '{a} y {b} tienen 30 segundos para encontrar algo raro que tengan en común. Si no, {t2}.',
+  ]),
+  ...q(3, [
+    ['{a} le da a {b} un beso en la mejilla, muy cerca de la boca.', 'b'], ['{b} le susurra a {a} algo que lo ponga nervioso o nerviosa. Si se ríe, bebe {t2}.', 'c'],
+    ['Quédense a un dedo de distancia durante 20 segundos. Quien se aparte primero bebe {t3}.', 'c'], '{b} dice qué haría en una cita con {a} después de la cena.',
+    ['{a} le da un masaje de cuello a {b} durante 30 segundos.', 'c'], ['Intercambien una prenda o accesorio hasta que acabe la ronda.', 'r'],
+    'Verdad doble: cada quien confiesa si alguna vez pensó en la otra persona de otra forma.', ['Pásense una fruta, papita o hielo sin usar las manos.', 'b'],
+  ]),
+  ...q(4, [
+    ['Beso, si la idea les gusta a ambos lados. La mesa cuenta hasta cinco.', 'b'], ['Un minuto a solas en otro cuarto. Lo que pase ahí no se cuenta.', 'c'],
+    ['{b} elige dónde le da un beso {a}: cuello, hombro o mejilla.', 'b'], ['Baile pegado de 30 segundos. La mesa elige la canción.', 'c'],
+    '{a} y {b} dicen a la vez, del 1 al 10, cuánta química tienen. La diferencia se bebe.', ['{a} toma {t1} con sal puesta en el cuello de {b}.', 'b'],
+    'Cada quien le cuenta a la mesa la fantasía que cree que tiene la otra persona.', ['Escríbanse con el dedo una palabra en la espalda. Quien no adivine bebe {t2}.', 'c'],
+  ]),
+];
+
+export const BOMBA = [
+  ...q(1, ['Marcas de cerveza', 'Excusas para llegar tarde', 'Cosas que se pierden en una fiesta', 'Canciones para cantar llorando', 'Comidas para la resaca', 'Famosos que caen mal', 'Películas que te hicieron llorar', 'Palabras que riman con «ron»', 'Cosas que no le dirías a tu mamá', 'Países donde se habla español']),
+  ...q(2, ['Frases para ligar que nunca funcionan', 'Razones para terminar con alguien', 'Señales de que le gustas', 'Cosas que se dicen por mensaje a las 3 de la mañana', 'Lugares para un primer beso', 'Mentiras de una primera cita', 'Apodos cursis de pareja', 'Tragos y cocteles', 'Cosas que hace un ex intenso', 'Personas famosas con las que saldrías']),
+  ...q(3, ['Lugares donde no deberías besarte', 'Prendas que dan gusto quitar', 'Partes del cuerpo que se besan', 'Cosas que se susurran al oído', 'Canciones para quitarse la ropa', 'Excusas para quedarse a dormir']),
+  ...q(4, ['Lugares donde la gente lo hace', 'Cosas que hay en una tienda para adultos', 'Sinónimos de hacerlo', 'Posiciones, aunque te las inventes', 'Cosas que arruinan el momento', 'Fantasías comunes']),
+];
+
+export const MALDICIONES = [
+  'Habla de ti en tercera persona. Cada olvido, {t1}.', 'No puedes decir nombres propios. Cada error, {t1}.', 'Bebe siempre con la mano contraria. Si te cachan, {t1}.',
+  'Termina cada frase con «mi amor».', 'Nadie puede verte los dientes. Si los enseñas, {t1}.', 'Eres el eco: repite la última palabra de quien te hable.',
+  'Contesta todo con una pregunta. Si afirmas algo, {t1}.', 'Pide permiso a {j} antes de cada trago.', 'Habla susurrando, como si alguien durmiera.',
+  'Cada vez que alguien diga tu nombre, haz una reverencia.', 'Prohibido tocar tu celular. Si lo tocas, {t2}.', 'Tienes que reírte de todo lo que diga {j}.',
+  'Eres la sombra de {j}: imita su postura.', 'Habla como narrador de futbol.',
+];
+export const MANDAMIENTOS = [
+  'No dirás «no». Quien lo diga bebe {t1}.', 'No señalarás con el dedo. Quien lo haga bebe {t1}.', 'Brindarás mirando a los ojos. Quien no lo haga bebe {t1}.',
+  'No dirás el nombre de nadie: solo apodos.', 'No tocarás tu celular fuera de tu turno. Quien lo toque bebe {t2}.', 'Está prohibido decir «beber», «tomar» y «trago».',
+  'Todo se pide «por favor». Quien lo olvide bebe {t1}.', 'Nadie va al baño sin contar un secreto pequeño.', 'Quien diga una grosería tiene que decir un piropo a quien esté a su izquierda.',
+  'Cuando alguien se ría a carcajadas, toda la mesa levanta el vaso. El último bebe {t1}.', 'No cruzarás los brazos ni las piernas. Quien lo haga bebe {t1}.',
+];
+export const DUELOS = [
+  'Piedra, papel o tijera, a ganar dos.', 'Miradas: pierde quien se ría o parpadee.', 'Digan por turnos marcas de alcohol. Pierde quien repita o se trabe.',
+  'Vencidas sobre la mesa.', 'Digan por turnos lugares donde se puede besar. Pierde quien repita.', 'Quien aguante más tiempo en un pie con los ojos cerrados.',
+  'Baile a muerte: 20 segundos cada quien. La mesa vota.', 'Piropos por turnos, sin repetir. Pierde quien se ría.', 'Quien imite mejor a {j}. La mesa vota.',
+  'Digan a la vez un número del 1 al 5. Si coinciden, siguen; pierde el menor.', 'La mejor cara de placer probando un limón imaginario. La mesa vota.', 'Insultos con comida, por turnos. Pierde quien se trabe.',
+];
+export const TODOS = [
+  'Beben {t1} quienes hayan besado a alguien este mes.', 'Bebe {t2} la última persona en tocarse la nariz.', 'Beben {t1} quienes estén solteros o solteras. Y {t1} más quienes mientan.',
+  'Bebe {t2} quien tenga la batería más baja.', 'A la de tres, señalen a la persona más coqueta. Bebe un trago por cada dedo, máximo cinco.', 'Beben {t1} quienes lleven ropa interior negra. Se confía en su honor.',
+  'Bebe {t2} quien haya llegado tarde hoy.', 'Beben {t1} quienes tengan todavía el número de un ex.', 'A la de tres, señalen a quien va a dormir en compañía hoy. Bebe un trago por cada dedo, máximo cinco.',
+  'Cambien de lugar. La última persona en sentarse bebe {t2}.', 'Brindis general: cada quien dice por qué pecado bebe {t1}.', 'Beben {t1} quienes le hayan mentido a alguien de esta mesa.',
+];
+export const MILAGROS = [
+  'Ganas un escudo: úsalo para pasar una carta sin castigo.', 'Tu próximo castigo te lo perdona el cielo. Guardas un escudo.', 'La mesa entera te hace un cumplido. Y guardas un escudo.',
+];
+export const AGUA = ['Ronda de agua para toda la mesa. El infierno puede esperar.', 'Un vaso de agua cada quien. Mañana lo van a agradecer.', 'Pausa sagrada: agua, algo de comer y la foto del grupo.'];
+export const CASTIGOS = [
+  'Haz 12 sentadillas.', 'Canta un coro completo de pie.', 'Imita al animal que elija la mesa durante 15 segundos.', 'Sirve la próxima ronda a todo el mundo.', 'Baila 20 segundos sin música.',
+  'Haz la plancha durante 20 segundos.', 'Di un piropo a cada persona.', 'Cuenta un secreto pequeño.', 'Habla como robot hasta tu próximo turno.', 'La mesa te toma una foto con la cara más fea que tengas.',
+  'Camina como modelo hasta la puerta y vuelve.', 'Quédate de pie hasta tu próximo turno.',
+];
+
+export const SECTORES = [
+  { id: 'cielo', texto: 'Cielo', color: 'cielo' }, { id: 'bebe', texto: 'Bebe {t2}', color: 'oro' }, { id: 'infierno', texto: 'Infierno', color: 'infierno' },
+  { id: 'reparte', texto: 'Reparte {t3}', color: 'crema' }, { id: 'tierra', texto: 'Tierra', color: 'tierra' }, { id: 'duelo', texto: 'Duelo', color: 'oro' },
+  { id: 'infierno', texto: 'Infierno', color: 'infierno' }, { id: 'milagro', texto: 'Escudo', color: 'crema' }, { id: 'cielo', texto: 'Cielo', color: 'cielo' },
+  { id: 'todos', texto: 'Todos', color: 'oro' }, { id: 'tierra', texto: 'Tierra', color: 'tierra' }, { id: 'maldicion', texto: 'Maldición', color: 'noche' },
+];
+
+export const NIVELES = [
+  { n: 1, nombre: 'Tranqui', nota: 'Risas y vergüenza ajena' }, { n: 2, nombre: 'Picante', nota: 'Chismes, ex y coqueteo' },
+  { n: 3, nombre: 'Atrevido', nota: 'Confesiones y cercanía' }, { n: 4, nombre: 'Sin filtro', nota: 'Intimidad, solo con confianza' },
+];
+export const FUERZAS = [
+  { n: 0, nombre: 'Sin alcohol', nota: 'Los tragos son de refresco y pasar cuesta un castigo' }, { n: 1, nombre: 'Suave', nota: 'De 1 a 3 sorbos' },
+  { n: 2, nombre: 'Normal', nota: 'De 2 a 5 sorbos' }, { n: 3, nombre: 'Fuerte', nota: 'De 2 a 6 sorbos, con más rondas de agua' },
+];
+export const MODOS = [
+  { id: 'cartas', nombre: 'Las cartas', nota: 'Elige mazo, la carta cae en pregunta o reto', min: 2 },
+  { id: 'ruleta', nombre: 'La ruleta', nota: 'Doce casillas y un solo destino', min: 2 },
+  { id: 'botella', nombre: 'La botella', nota: 'Gira y sella un pacto entre dos', min: 3 },
+  { id: 'nunca', nombre: 'Yo nunca', nota: 'Quien sí lo hizo, bebe', min: 2 },
+  { id: 'quien', nombre: '¿Quién es más probable?', nota: 'La mesa señala, alguien paga', min: 3 },
+  { id: 'bomba', nombre: 'La bomba', nota: 'Pasen el celular antes de que explote', min: 2 },
+  { id: 'caos', nombre: 'Noche completa', nota: 'Todos los juegos revueltos', min: 3 },
+];
