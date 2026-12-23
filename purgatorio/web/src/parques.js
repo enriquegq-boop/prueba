@@ -1,6 +1,6 @@
 // Reglas del parqués, sin interfaz. Todo entra por actuar(): valida la acción, cambia el estado y devuelve
 // los efectos que cada celular debe animar. Solo la llama quien creó la partida; los demás reciben vista().
-import * as J from './juego.js'; import { CASILLAS, DESEOS, EQUIPOS, LIBRE, MISIONES } from './datos.js'; import { FIGURAS } from './casillas.js';
+import * as J from './juego.js'; import * as E from './equipos.js'; import { CASILLAS, DESEOS, LIBRE, MISIONES } from './datos.js'; import { EQUIPOS } from './datos-equipos.js'; import { FIGURAS } from './casillas.js';
 
 // ───── Tablero: un brazo por jugador o equipo, de tres carriles y L filas. Se da la vuelta completa y se sube por el carril central.
 // Con 2 o 3 brazos el centro es el de 4 o 6, y por cada lado que queda sin brazo pasan E casillas.
@@ -10,16 +10,18 @@ const seguro = m => m.E ? 2 * m.L + 2 : m.N === 4 ? 2 : m.L > 2 ? 1 : 0;
 /** Casilla del recorrido común donde queda el paso p de quien sale del brazo k. Da -1 si está preso o ya va por su subida. */
 export const lugar = (m, k, p) => p < 0 || p >= m.T ? -1 : (k * m.A + m.L + 1 + p) % m.T;
 export const casa = (t, k = t.turno) => t.casas.find(c => c.k === k);
+/** La casa de una persona. */
+export const casaDe = (t, id) => t.casas.find(c => c.ids.includes(id));
 export const ficha = (t, i) => t.fichas.find(f => f.i === i);
 export const deCasa = (t, k) => t.fichas.filter(f => f.k === k);
 /** Qué hay en el paso p del camino de una casa. */
 export const queHay = (t, m, k, p) => p >= m.meta ? 'meta' : p >= m.T ? 'subida' : t.casillas[lugar(m, k, p)];
-const lim = (x, a, b) => Math.max(a, Math.min(b, x)), tranquilo = x => x === 'seguro' || x === 'salida' || x === 'subida' || x === 'meta';
+const lim = (x, a, b) => Math.max(a, Math.min(b, x)), may = s => s[0].toUpperCase() + s.slice(1), tranquilo = x => x === 'seguro' || x === 'salida' || x === 'subida' || x === 'meta';
 
 /** Fichas que puede llevar cada quien sin que la noche se haga eterna. */
 export const tope = C => C <= 4 ? 4 : C <= 6 ? 3 : C <= 8 ? 2 : 1;
-// Turnos que suele durar una partida con C casas (de 2 a 8) y F fichas: medianas de partidas simuladas
-const TURNOS = { 1: [14, 20, 25, 41, 49, 60, 69], 2: [34, 52, 78, 128, 161, 211, 265], 3: [60, 108, 171, 286, 393], 4: [94, 185, 312] };
+// Turnos que suele durar una partida con C casas (desde 2) y F fichas: medianas de partidas simuladas. En equipos sale casi igual
+const TURNOS = { 1: [10, 16, 23, 31, 43, 49, 62, 62, 76, 92, 99, 86, 101, 116, 130], 2: [25, 46, 67, 94, 145, 172, 235], 3: [45, 92, 152, 228, 392], 4: [70, 166, 317] };
 /** Minutos aproximados, contando un minuto por turno. */
 export const dura = (C, F) => TURNOS[Math.min(F, tope(C))][C - 2];
 
@@ -54,9 +56,9 @@ export function bandos(e) {
 }
 
 /** Reparte los tipos de casilla según su peso, sin dejar dos iguales seguidas. Cada noche sale un tablero distinto. */
-function barajar(e, m) {
+function barajar(e, m, eq) {
   const sin = new Set(e.ajustes.sin), n = e.jugadores.length, fijas = Array.from({ length: m.T }, (_, i) => i % m.A === m.L + 1 ? 'salida' : i % m.A === seguro(m) ? 'seguro' : null), libres = fijas.flatMap((x, i) => x ? [] : [i]);
-  const tipos = Object.entries(CASILLAS).filter(([, c]) => c.peso && n >= (c.min || 2) && !sin.has(c.grupo) && !(c.sorpresa && !e.ajustes.sorpresas)), total = tipos.reduce((s, [, c]) => s + c.peso, 0);
+  const tipos = Object.entries(CASILLAS).filter(([, c]) => c.peso && n >= (c.min || 2) && (eq || !c.equipo) && !sin.has(c.grupo) && !(c.sorpresa && !e.ajustes.sorpresas)), total = tipos.reduce((s, [, c]) => s + c.peso, 0);
   const cupo = tipos.map(([k, c]) => { const x = c.peso * libres.length / total; return { k, n: Math.floor(x), r: x % 1 }; }).sort((a, b) => b.r - a.r); for (let f = libres.length - cupo.reduce((s, c) => s + c.n, 0), i = 0; f > 0; f--, i++) cupo[i % cupo.length].n++;
   let l; for (let vez = 0; vez < 200; vez++) {
     l = [...fijas]; const queda = cupo.map(c => ({ ...c })); let limpio = true;
@@ -73,7 +75,7 @@ function barajar(e, m) {
 export function montar(e) {
   if (!e.partida) J.empezar(e); const P = e.partida, casas = bandos(e).map(c => ({ ...c, vez: 0, comio: 0, presa: 0 })), N = casas.length, m = medida(N), cel = (P.tab?.cel || []).filter(id => J.persona(e, id)), F = Math.min(e.ajustes.fichas || 1, tope(N)); P.modo = 'parques';
   if (!porEquipos({ casas })) for (const c of casas) J.persona(e, c.ids[0]).color = c.color;
-  P.tab = { N, casillas: barajar(e, m), casas, fichas: casas.flatMap(c => Array.from({ length: F }, (_, i) => ({ i: c.k * 10 + i, k: c.k, p: i ? -1 : 0 }))), turno: casas[Math.floor(J.suerte() * N)].k, fase: 'tirar', dados: null, pares: 0, repite: false, ops: [], ev: null, soplo: null, podio: [], cel, misiones: {}, s: 1 };
+  P.tab = { N, casillas: barajar(e, m, porEquipos({ casas })), casas, fichas: casas.flatMap(c => Array.from({ length: F }, (_, i) => ({ i: c.k * 10 + i, k: c.k, p: i ? -1 : 0 }))), turno: casas[Math.floor(J.suerte() * N)].k, fase: 'tirar', dados: null, pares: 0, repite: false, ops: [], ev: null, soplo: null, podio: [], cel, misiones: {}, s: 1 };
   ubicar(e); for (const id of cel) encargar(e, id); return [{ f: 'reinicia' }];
 }
 
@@ -89,8 +91,9 @@ const alguno = l => l[Math.floor(J.suerte() * l.length)];
 // ───── De quién es la decisión en este momento
 export function responden(t) {
   const ev = t.ev, yo = idTurno(t); if (!ev) return t.fase === 'fin' ? [] : [yo];
-  if (['nunca', 'quien', 'duelo'].includes(ev.t)) return ev.votan.filter(i => !(i in ev.votos));
+  if (ev.votan) return ev.votan.filter(i => !(i in ev.votos));
   if (ev.t === 'bomba') return ev.paso === 'ardiendo' ? ev.red ? [ev.tiene] : [] : [yo];
+  if (ev.t === 'dilema' && ev.paso === 'elige') { const l = ev.ids.filter(i => !(i in ev.eligen)); return l.length ? l : ev.ids; }
   return ev.ids || [ev.id];
 }
 
@@ -126,17 +129,60 @@ function caer(e, tipo, f, fx) {
   return jugar(e, tipo, fx);
 }
 function jugar(e, tipo, fx) {
+  if (CASILLAS[tipo]?.equipo) { if (casa(e.partida.tab).ids.length > 1) return enEquipo(e, tipo, fx); tipo = 'infierno'; } // a un equipo de una sola persona no le queda con quién
   const t = e.partida.tab, id = idTurno(t), todos = e.jugadores.map(p => p.id), sale = (ev, c) => abrir(e, { ...ev, c }, fx, { f: 'carta', c }); if (tipo === 'subida') tipo = 'cielo';
   if (J.REINOS.includes(tipo)) return sale({ t: 'carta' }, J.carta(e, tipo));
   if (tipo === 'nunca') return sale({ t: 'nunca', votan: todos, votos: {}, secreto: todos.length > 3 && todos.length - t.cel.length < 2 && J.suerte() < .4 }, J.nunca(e));
   if (tipo === 'quien') return sale({ t: 'quien', votan: todos, votos: {} }, J.quien(e));
-  if (tipo === 'duelo') { const c = J.especial(e, 'duelo'), ids = [id, c.rival], jurado = todos.filter(i => !ids.includes(i)); return sale({ t: 'duelo', ids, votan: jurado.length ? jurado : [id], votos: {} }, c); }
+  if (tipo === 'duelo') return duelo(e, fx);
   if (tipo === 'ruleta') return abrir(e, { t: 'ruleta', sectores: J.sectores(e) }, fx);
   if (tipo === 'botella') return abrir(e, { t: 'botella', gente: todos }, fx);
   if (tipo === 'bomba') return abrir(e, { t: 'bomba', paso: 'lista', tema: J.bomba(e), red: (t.cel.length + 1) * 2 >= todos.length && t.cel.length > 0 }, fx);
   if (tipo === 'reparte') return abrir(e, { t: 'reparte', n: J.cantidad(3, e.ajustes.fuerza) }, fx);
   return sale({ t: 'especial' }, J.especial(e, tipo));
 }
+/** Uno contra uno o, en equipos, también equipo contra equipo. Juzga quien no está metido; si todos lo están, marca quien tiró. */
+function duelo(e, fx) {
+  const t = e.partida.tab, id = idTurno(t), eq = porEquipos(t), mia = casa(t), otras = t.casas.filter(c => c !== mia), rival = mia.ids.length > 1 && J.suerte() < .55 && alguno(otras.filter(c => c.ids.length > 1)), jurado = l => { const x = eq ? l.flatMap(i => casaDe(t, i).ids) : l; return e.jugadores.map(p => p.id).filter(i => !x.includes(i)); };
+  const c = rival ? E.choque(e, mia.ids, rival.ids, [mia.nombre, rival.nombre], t.casas.length > 2) : J.especial(e, 'duelo', eq ? otras.flatMap(c => c.ids) : null), ids = [id, c.rival], l = jurado(ids); return abrir(e, { t: 'duelo', grupo: !!rival, ids, votan: l.length ? l : [id], votos: {}, c }, fx, { f: 'carta', c });
+}
+// ───── Lo que juega un equipo entero
+const AVANZA = 5, TRATO = 10;
+/** La ficha que va más adelante, sin contar las que ya van por la subida. */
+const puntera = (t, k = t.turno) => deCasa(t, k).filter(f => f.p >= 0 && f.p < medida(t.N).T).sort((a, b) => b.p - a.p)[0];
+/** Lo que se puede ganar ahora mismo. */
+function premioDe(t, n) { return puntera(t) ? { k: 'avanza', n, x: `su ficha avanza ${n} casillas` } : deCasa(t, t.turno).some(f => f.p < 0) ? { k: 'libra', x: 'una de sus fichas sale de la cárcel' } : { k: 'escudos', x: 'cada quien gana un escudo' }; }
+/** Lo que ofrece el diablo cambia: también regala escudos o encierra a un rival. */
+function oferta(t) {
+  const m = medida(t.N), r = J.suerte(), presa = deCasa(t, t.turno).some(f => f.p < 0), rival = clasificacion(t).filter(c => c.k !== t.turno && !t.podio.includes(c.k)).find(c => { const f = puntera(t, c.k); return f && f.p > 0 && !tranquilo(queHay(t, m, c.k, f.p)); });
+  if (presa && r < .5) return { k: 'libra', x: 'una de sus fichas sale de la cárcel' }; if (rival && r < .68) return { k: 'hunde', a: rival.ids[0], x: `la ficha de ${rival.nombre} se va a la cárcel` }; return r > .85 ? { k: 'escudos', x: 'cada quien gana un escudo' } : premioDe(t, TRATO);
+}
+/** Entrega el premio. Si ya no se puede, da otro parecido. */
+function dar(e, o, fx) {
+  const t = e.partida.tab, m = medida(t.N), f = puntera(t), presa = deCasa(t, t.turno).find(x => x.p < 0), suya = o.k === 'hunde' && puntera(t, casaDe(t, o.a)?.k);
+  if (suya) { suya.p = -1; casaDe(t, o.a).presa++; fx.push({ f: 'traga', i: suya.i }); } else if (o.k === 'libra' && presa) { presa.p = 0; fx.push({ f: 'sale', i: presa.i }); } else if (o.k !== 'escudos' && f) { const a = Math.min(m.T, f.p + (o.n || AVANZA)); fx.push({ f: 'salta', i: f.i, de: f.p, a }); f.p = a; } else { for (const id of casa(t).ids) J.puntos(e, id).escudos++; fx.push({ f: 'letrero', k: 'milagro', x: 'Un escudo para cada quien' }); }
+  return fx;
+}
+function enEquipo(e, tipo, fx) {
+  const t = e.partida.tab, { nombre, ids: [...ids] } = casa(t), sale = (ev, x) => abrir(e, { ids, ...ev, ...x }, fx, { f: 'carta', c: x.c }), secreto = { votan: ids, votos: {}, premio: premioDe(t, AVANZA) };
+  if (tipo === 'juntos') return sale({ t: 'carta', grupo: true }, { c: E.juntos(e, ids, nombre) }); if (tipo === 'traicion') return sale({ t: 'traicion', ...secreto }, E.traicion(e, ids)); if (tipo === 'mente') return sale({ t: 'mente', ...secreto }, E.mente(e, ids));
+  const r = J.suerte(); return sale({ t: 'dilema', paso: 'elige', eligen: {} }, r < .56 ? E.sacrificio(e, ids) : r < .8 ? E.trato(e, ids, oferta(t), puntera(t) ? 'carcel' : 'bebe') : E.elijan(e, ids));
+}
+/** El equipo ya decidió. */
+function decidir(e, o, fx) {
+  const t = e.partida.tab, ev = t.ev; if (o === 'no') return pasarTurno(e, [...fx, { f: 'guarda', bien: true }]);
+  if (o === 'nadie') { for (const id of ev.ids) J.puntos(e, id).pasadas++; return cuenta(e, [...fx, { f: 'guarda', bien: false }], ev.ids.map(id => trago(e, id, 3)), { titulo: 'Nadie quiso' }); }
+  ev.paso = 'hace'; t.s++; if (ev.que === 'trato') return [...fx, { f: 'letrero', k: 'dilema', x: 'Trato hecho. El diablo está mirando' }];
+  Object.assign(ev, ev.que === 'sacrificio' ? E.sacrificar(e, ev.ids, ev.crudo, o) : E.elegido(e, ev.ids, ev, o)); return [...fx, { f: 'guarda', bien: true }, { f: 'carta', c: ev.c }];
+}
+/** Quiénes de su equipo podrían hacer esa carta en su lugar, según los límites de cada quien. */
+function relevos(e, ev) {
+  const c = casaDe(e.partida.tab, ev.id), k = ev.c[ev.c.lado]; if (!c?.nombre || ev.grupo || ev.debe) return [];
+  return c.ids.filter(i => { if (i === ev.id) return false; const l = J.candidatos(e, J.persona(e, i), k.tags); return l.length && [k.con, k.y].every(x => !x || l.some(p => p.id === x)); });
+}
+/** Lo que paga quien dejó la carta en manos de su equipo. */
+const deuda = (e, ev) => ev.debe && J.persona(e, ev.debe) ? [trago(e, ev.debe, 1)] : [];
+
 /** Una ficha llegó al cielo. */
 function llegar(e, fx) {
   const t = e.partida.tab, m = medida(t.N); if (!deCasa(t, t.turno).every(f => f.p === m.meta)) return abrir(e, { t: 'reparte', n: J.cantidad(3, e.ajustes.fuerza), porque: 'cielo' }, fx);
@@ -155,21 +201,33 @@ export function clasificacion(t) {
 
 /** Premios del final. Con más de dos empatados no se reparte. */
 export function premios(v) {
-  const nombre = id => v.gente.find(p => p.id === id)?.nombre, mejor = (l, f, ids) => { const max = Math.max(...l.map(f)), g = l.filter(x => f(x) === max); return max > 0 && g.length < Math.min(3, l.length) ? g.flatMap(ids).map(nombre).filter(Boolean) : []; }, casas = v.tab.casas, uno = p => [p.id];
-  return [['Más hambre', mejor(casas, c => c.comio, c => c.ids)], ['Cliente de la cárcel', mejor(casas, c => c.presa, c => c.ids)], ['Más valiente', mejor(v.gente, p => p.hechos, uno)], ['Más sed', mejor(v.gente, p => p.tragos, uno)], ['Más gallina', mejor(v.gente, p => p.pasadas, uno)]].filter(x => x[1].length);
+  const mejor = (l, f) => { const max = Math.max(...l.map(f)), g = l.filter(x => f(x) === max); return max > 0 && g.length < Math.min(3, l.length) ? g.map(x => x.nombre || v.gente.find(p => p.id === x.ids[0])?.nombre).filter(Boolean) : []; }, casas = v.tab.casas;
+  return [['Más hambre', mejor(casas, c => c.comio)], ['Cliente de la cárcel', mejor(casas, c => c.presa)], ['La rata', mejor(v.gente, p => p.traiciones || 0)], ['Más valiente', mejor(v.gente, p => p.hechos)], ['Más sed', mejor(v.gente, p => p.tragos)], ['Más gallina', mejor(v.gente, p => p.pasadas)]].filter(x => x[1].length);
 }
 
 // ───── Votos
 function contar(e, fx) {
   const t = e.partida.tab, ev = t.ev, v = Object.entries(ev.votos), F = e.ajustes.fuerza;
   if (ev.t === 'nunca') {
-    const si = v.filter(x => x[1]).map(x => x[0]); fx.push({ f: 'guarda', bien: !si.length });
+    const si = v.filter(x => x[1]).map(x => x[0]); if (ev.secreto) fx.push({ f: 'redoble', k: 'nunca', x: '¿Cuántos sí lo han hecho?' }); fx.push({ f: 'guarda', bien: !si.length });
     if (ev.secreto) return abrir(e, { t: 'bebe', titulo: si.length ? `${si.length} de ${v.length} sí lo han hecho` : 'Nadie lo ha hecho', nota: si.length ? F ? 'Era un voto secreto. Bebe toda la mesa, así nadie se delata.' : 'Era un voto secreto: nadie sabrá quiénes.' : 'O alguien está mintiendo. Era un voto secreto.', lista: si.length && F ? e.jugadores.filter(p => p.bebe !== false).map(p => trago(e, p.id, 1)) : [] }, fx);
     for (const id of si) J.puntos(e, id).alma -= 1; return cuenta(e, fx, si.map(id => trago(e, id, 1)), ev.red ? { titulo: si.length ? '' : 'Nadie lo ha hecho', nota: si.length ? '' : 'O alguien está mintiendo.' } : {});
   }
+  if (ev.t === 'traicion') return traicionar(e, fx); if (ev.t === 'mente') {
+    const l = ev.ids.map(i => [i, ev.votos[i] ?? null]), bien = l.every(x => x[1] != null && x[1] === l[0][1]), dice = x => x == null ? 'Nada' : J.persona(e, ev.ops[x])?.nombre || ev.ops[x]; fx.push({ f: 'destapa', que: 'mente', bien, l: l.map(([i, x]) => [i, dice(x)]) }, { f: 'guarda', bien });
+    if (bien) { for (const id of ev.ids) J.puntos(e, id).hechos++; return pasarTurno(e, dar(e, ev.premio, fx)); } return cuenta(e, fx, ev.ids.map(id => trago(e, id, 2)), { titulo: 'No se leyeron la mente' });
+  }
   const n = {}; for (const [, x] of v) if (x) n[x] = (n[x] || 0) + 1; const max = Math.max(0, ...Object.values(n)), ganan = Object.keys(n).filter(i => n[i] === max);
-  if (ev.t === 'quien') { fx.push({ f: 'guarda', bien: false }); for (const id of ganan) J.puntos(e, id).alma -= 1; const orden = Object.entries(n).sort((a, b) => b[1] - a[1]); return cuenta(e, fx, ganan.map(id => trago(e, id, 2)), ev.red ? { titulo: ganan.length ? '' : 'Nadie quiso señalar', votos: orden } : {}); }
-  fx.push({ f: 'guarda', bien: true }); const pierden = ganan.length ? ganan : ev.ids; return cuenta(e, fx, pierden.map(id => trago(e, id, 2)), { titulo: pierden.length > 1 ? 'Empate: beben los dos' : '', votos: ev.red ? Object.entries(n) : null });
+  if (ev.t === 'quien') { if (ev.red) fx.push({ f: 'redoble', k: 'quien', x: '¿A quién señalaron más?' }); fx.push({ f: 'guarda', bien: false }); for (const id of ganan) J.puntos(e, id).alma -= 1; const orden = Object.entries(n).sort((a, b) => b[1] - a[1]); return cuenta(e, fx, ganan.map(id => trago(e, id, 2)), ev.red ? { titulo: ganan.length ? '' : 'Nadie quiso señalar', votos: orden } : {}); }
+  fx.push({ f: 'guarda', bien: true }); const pierden = ganan.length ? ganan : ev.ids, eq = porEquipos(t), dos = pierden.length > 1; return cuenta(e, fx, (eq ? pierden.flatMap(i => casaDe(t, i).ids) : pierden).map(id => trago(e, id, 2)), { titulo: dos ? `Empate: beben los dos${eq ? ' equipos' : ''}` : eq ? ev.grupo ? `Perdieron ${casaDe(t, pierden[0]).nombre}` : `Pierde ${J.persona(e, pierden[0]).nombre}: bebe todo su equipo` : '', votos: ev.red ? Object.entries(n) : null });
+}
+
+/** Se sabe quién vendió a los suyos. Quien traiciona se salva y pagan los leales; si traicionan todos, sale peor. */
+function traicionar(e, fx) {
+  const t = e.partida.tab, ev = t.ev, malos = ev.ids.filter(i => ev.votos[i] === 1), leales = ev.ids.filter(i => !malos.includes(i)), bien = !malos.length, nombres = J.juntar(malos.map(i => J.persona(e, i).nombre)); fx.push({ f: 'destapa', que: 'traicion', bien, l: ev.ids.map(i => [i, malos.includes(i) ? 'Traición' : 'Leal']) }, { f: 'guarda', bien });
+  for (const i of malos) { const p = J.puntos(e, i); p.traiciones = (p.traiciones || 0) + 1; p.alma -= 2; } if (bien) return pasarTurno(e, dar(e, ev.premio, fx));
+  if (!leales.length) { const f = puntera(t); if (f && f.p > 0) { const a = Math.max(0, f.p - AVANZA); fx.push({ f: 'salta', i: f.i, de: f.p, a }); f.p = a; } return cuenta(e, fx, malos.map(id => trago(e, id, 3)), { titulo: 'Se traicionaron entre todos', nota: f ? 'Nadie se salva, y su ficha retrocede.' : 'Nadie se salva.' }); }
+  return cuenta(e, fx, leales.map(id => ev.pago ? { id, castigo: may(ev.pago) + '.' } : trago(e, id, 3)), { titulo: `${nombres} ${malos.length > 1 ? 'vendieron' : 'vendió'} a su equipo`, nota: /[bcr]/.test(ev.c.tags) ? 'Pagan los leales. Un «no» se respeta.' : 'Pagan los leales.' });
 }
 
 /** Misión nueva para quien juega con su propio celular. */
@@ -194,47 +252,67 @@ const HACER = {
     if (o.p === m.meta) { fx.push({ f: 'corona', i: f.i }); return llegar(e, fx); }
     if (!o.come.length) return caer(e, o.c, f, fx);
     const c = casa(t, ficha(t, o.come[0]).k), a1 = c.ids[c.vez % c.ids.length]; c.presa += o.come.length; casa(t).comio += o.come.length; for (const i of o.come) { ficha(t, i).p = -1; fx.push({ f: 'come', i, por: f.i }); }
-    return abrir(e, { t: 'comida', a: a1, n: J.cantidad(3, e.ajustes.fuerza) }, fx);
+    const grupo = c.ids.length > 1; return abrir(e, { t: 'comida', a: a1, grupo, n: J.cantidad(grupo ? 2 : 3, e.ajustes.fuerza) }, fx);
   },
   /** Quien come decide cómo paga la otra persona. */
   castigo(e, t, a, puede) {
-    const ev = t.ev; if (ev?.t !== 'comida' || !puede([ev.id])) return null; if (a.v === 'bebe') return cuenta(e, [], [trago(e, ev.a, 3)]);
+    const ev = t.ev; if (ev?.t !== 'comida' || !puede([ev.id])) return null; if (a.v === 'bebe') return cuenta(e, [], ev.grupo ? casaDe(t, ev.a).ids.map(id => trago(e, id, 2)) : [trago(e, ev.a, 3)]);
     const c = como(e, ev.a, () => J.carta(e, 'infierno')); return abrir(e, { t: 'carta', id: ev.a, c }, [], { f: 'carta', c });
   },
   voltear(e, t, a, puede) {
-    const ev = t.ev, c = ev?.c, pago = e.ajustes.cara === 'destino'; if (ev?.t !== 'carta' || !puede([ev.id]) || (pago && c.volteada)) return null; c.lado = c.lado === 'reto' ? 'pregunta' : 'reto'; const fx = [{ f: 'voltea' }];
-    if (pago) { c.volteada = true; const r = J.beber(e, ev.id, 1); if (r.n) fx.push({ f: 'aviso', x: `${J.persona(e, ev.id).nombre} bebe 1 trago por voltear` }); } t.s++; return fx;
+    const ev = t.ev, c = ev?.c, pago = e.ajustes.cara === 'destino'; if (ev?.t !== 'carta' || !puede(ev.ids || [ev.id]) || ev.debe || (pago && c.volteada)) return null; c.lado = c.lado === 'reto' ? 'pregunta' : 'reto'; const fx = [{ f: 'voltea' }];
+    if (pago) { c.volteada = true; const l = (ev.ids || [ev.id]).filter(id => J.beber(e, id, 1).n); if (l.length) fx.push({ f: 'aviso', x: ev.grupo ? 'El equipo bebe 1 trago por voltear' : `${J.persona(e, ev.id).nombre} bebe 1 trago por voltear` }); } t.s++; return fx;
   },
   otra(e, t, a, puede) {
     const ev = t.ev; if (!ev || !puede(ev.ids || [ev.id])) return null;
-    if (ev.t === 'carta' && ev.c.lado === 'reto' && /[bcrq]/.test(ev.c.reto.tags)) { ev.c = como(e, ev.id, () => J.carta(e, ev.c.mazo)); t.s++; return [{ f: 'guarda', bien: true }, { f: 'carta', c: ev.c }]; }
+    if (ev.t === 'carta' && ev.c.lado === 'reto' && /[bcrq]/.test(ev.c.reto.tags)) { ev.c = ev.grupo ? E.juntos(e, ev.ids, casa(t).nombre) : como(e, ev.id, () => J.carta(e, ev.c.mazo)); t.s++; return [{ f: 'guarda', bien: true }, { f: 'carta', c: ev.c }]; }
+    if (ev.t === 'dilema' && /[bcrq]/.test(ev.c.tags)) return enEquipo(e, 'dilema', [{ f: 'guarda', bien: true }]);
     if (ev.t === 'pacto' && /[bcrq]/.test(ev.c.tags)) return abrir(e, { t: 'botella', gente: e.jugadores.map(p => p.id) }, [{ f: 'guarda', bien: true }]); return null;
   },
   cumplir(e, t, a, puede) {
-    const ev = t.ev; if (ev?.t !== 'carta' || !puede([ev.id])) return null; como(e, ev.id, () => J.cumplir(e, ev.c)); const fx = [{ f: 'guarda', bien: true }];
-    if (ev.soborno) { const f = deCasa(t, t.turno).find(x => x.p < 0); if (f) { f.p = 0; fx.push({ f: 'letrero', k: 'carcel', x: 'El diablo aceptó. Sales libre' }, { f: 'sale', i: f.i }); } } return pasarTurno(e, fx);
+    const ev = t.ev; if (ev?.t !== 'carta' || !puede(ev.ids || [ev.id])) return null; for (const id of ev.ids || [ev.id]) como(e, id, () => J.cumplir(e, ev.c)); const fx = [{ f: 'guarda', bien: true, fue: ev.c.lado === 'reto' ? 'cumple' : '' }];
+    if (ev.soborno) { const f = deCasa(t, t.turno).find(x => x.p < 0); if (f) { f.p = 0; fx.push({ f: 'letrero', k: 'carcel', x: 'El diablo aceptó. Sales libre' }, { f: 'sale', i: f.i }); } } return cuenta(e, fx, deuda(e, ev));
   },
-  pasar(e, t, a, puede) { const ev = t.ev; if (ev?.t !== 'carta' || !puede([ev.id])) return null; const r = como(e, ev.id, () => J.pasar(e, ev.c)); return cuenta(e, [{ f: 'guarda', bien: false }], [{ id: ev.id, ...r }]); },
+  pasar(e, t, a, puede) { const ev = t.ev; if (ev?.t !== 'carta' || !puede(ev.ids || [ev.id])) return null; return cuenta(e, [{ f: 'guarda', bien: false, fue: J.burla(ev.c[ev.c.lado].tags) }], [...(ev.ids || [ev.id]).map(id => ({ id, ...como(e, id, () => J.pasar(e, ev.c)) })), ...deuda(e, ev)]); },
+  /** La carta la hace otra persona de su equipo, y quien se libra bebe a cambio. */
+  relevo(e, t, a, puede) { const ev = t.ev; if (ev?.t !== 'carta' || !puede([ev.id]) || !relevos(e, ev).includes(a.a)) return null; ev.debe = ev.id; ev.id = a.a; t.s++; return [{ f: 'releva', de: ev.debe, id: ev.id }]; },
+  /** En un dilema, cada quien del equipo dice qué prefiere. Cuando todos dicen lo mismo, queda decidido. */
+  elegir(e, t, a, puede) {
+    const ev = t.ev; if (ev?.t !== 'dilema' || ev.paso !== 'elige' || !a.v || typeof a.v !== 'object') return null; let n = 0; for (const [id, o] of Object.entries(a.v)) if (ev.ids.includes(id) && puede([id]) && ev.ops.includes(o)) { ev.eligen[id] = o; n++; }
+    const l = ev.ids.map(i => ev.eligen[i]); return !n ? null : l.every(o => o === l[0]) ? decidir(e, l[0], []) : [];
+  },
+  /** Sin acuerdo escoge el diablo, entre lo que pidieron. */
+  diablo(e, t, a, puede) {
+    const ev = t.ev; if (ev?.t !== 'dilema' || ev.paso !== 'elige' || !puede(ev.ids)) return null; const pidieron = [...new Set(Object.values(ev.eligen))], l = pidieron.length > 1 ? pidieron : ev.que === 'trato' ? [] : ev.ops.filter(o => o !== 'nadie'); if (l.length < 2) return null;
+    const o = alguno(l); return decidir(e, o, [{ f: 'diablo', x: { si: 'Aceptan el trato', no: 'No hay trato', nadie: 'Nadie se salva', a: 'Lo primero', b: 'Lo segundo' }[o] || J.persona(e, o).nombre }]);
+  },
+  /** Cumplieron, o no, lo que decidieron. */
+  hecho(e, t, a, puede) {
+    const ev = t.ev, bien = a.v === 1, fx = [{ f: 'guarda', bien, fue: bien ? 'cumple' : J.burla(ev?.c?.tags) }]; if (ev?.t !== 'dilema' || ev.paso !== 'hace' || !puede(ev.ids)) return null; for (const id of ev.toca ? [ev.toca] : ev.ids) J.puntos(e, id)[bien ? 'hechos' : 'pasadas']++;
+    if (ev.que === 'sacrificio') return cuenta(e, fx, bien ? ev.ids.filter(i => i !== ev.toca).map(id => trago(e, id, 2)) : [trago(e, ev.toca, 3)], bien ? { titulo: 'A cambio' } : {}); if (ev.que === 'elijan') return bien ? pasarTurno(e, fx) : cuenta(e, fx, ev.ids.map(id => trago(e, id, 3)));
+    if (bien) return pasarTurno(e, dar(e, ev.premio, fx)); const f = ev.multa === 'carcel' && puntera(t); if (f) { f.p = -1; casa(t).presa++; fx.push({ f: 'letrero', k: 'boca', x: 'Con el diablo no se juega' }, { f: 'traga', i: f.i }); } return ev.multa && !f ? cuenta(e, fx, ev.ids.map(id => trago(e, id, 3)), { titulo: 'Con el diablo no se juega' }) : pasarTurno(e, fx);
+  },
   girar(e, t, a, puede) {
     const ev = t.ev; if (!ev || !puede([ev.id])) return null;
     if (ev.t === 'botella') { const c = J.botella(e); return abrir(e, { t: 'pacto', c, ids: [ev.id, c.con] }, [], { f: 'botella', i: e.jugadores.findIndex(p => p.id === c.con), r: J.suerte() }, { f: 'carta', c }); }
     if (ev.t !== 'ruleta') return null; const i = Math.floor(J.suerte() * ev.sectores.length), s = ev.sectores[i], fx = [{ f: 'ruleta', i, r: J.suerte() }];
     if (s.id === 'bebe') return cuenta(e, fx, [trago(e, ev.id, 2)]); if (s.id === 'propia') return abrir(e, { t: 'propia', x: s.texto }, fx); return jugar(e, s.id, fx);
   },
-  sellar(e, t, a, puede) { const ev = t.ev; if (ev?.t !== 'pacto' || !puede(ev.ids)) return null; for (const id of ev.ids) J.puntos(e, id).hechos++; return pasarTurno(e, [{ f: 'guarda', bien: true }]); },
-  pagar(e, t, a, puede) { const ev = t.ev; if (ev?.t !== 'pacto' || !puede(ev.ids)) return null; return cuenta(e, [{ f: 'guarda', bien: false }], ev.ids.map(id => { J.puntos(e, id).pasadas++; return trago(e, id, 2); })); },
+  sellar(e, t, a, puede) { const ev = t.ev; if (ev?.t !== 'pacto' || !puede(ev.ids)) return null; for (const id of ev.ids) J.puntos(e, id).hechos++; return pasarTurno(e, [{ f: 'guarda', bien: true, fue: 'cumple' }]); },
+  pagar(e, t, a, puede) { const ev = t.ev; if (ev?.t !== 'pacto' || !puede(ev.ids)) return null; return cuenta(e, [{ f: 'guarda', bien: false, fue: J.burla(ev.c.tags) }], ev.ids.map(id => { J.puntos(e, id).pasadas++; return trago(e, id, 2); })); },
   /** «Hecho» en las cartas que no piden nada más. */
   listo(e, t, a, puede) {
     const ev = t.ev; if (!ev || !['especial', 'propia'].includes(ev.t) || !puede([ev.id])) return null; if (ev.t === 'propia') return pasarTurno(e, []);
     J.aplicar(e, ev.c); const fx = [{ f: 'guarda', bien: ev.c.tipo !== 'maldicion' }]; if (ev.c.tipo !== 'agua') return pasarTurno(e, fx); t.ev = null; t.fase = 'tirar'; t.s++; return fx;
   },
   votar(e, t, a, puede, quien) {
-    const ev = t.ev; if (!ev?.votan || !a.v || typeof a.v !== 'object') return null; const vale = x => x === null || (ev.t === 'nunca' ? x === 0 || x === 1 : ev.t === 'duelo' ? ev.ids.includes(x) : !!J.persona(e, x)); let n = 0;
+    const ev = t.ev; if (!ev?.votan || !a.v || typeof a.v !== 'object') return null; const vale = x => ev.t === 'mente' ? Number.isInteger(x) && x >= 0 && x < ev.ops.length : ev.t === 'traicion' ? x === 0 || x === 1 : x === null || (ev.t === 'nunca' ? x === 0 || x === 1 : ev.t === 'duelo' ? ev.ids.includes(x) : !!J.persona(e, x)); let n = 0;
     for (const [id, x] of Object.entries(a.v)) if (ev.votan.includes(id) && !(id in ev.votos) && puede([id]) && vale(x)) { ev.votos[id] = x; n++; } if (!n) return null; if (quien !== '*') ev.red = true;
     return ev.votan.every(i => i in ev.votos) ? contar(e, []) : [];
   },
   /** No esperar a quien falta por votar. */
-  revelar(e, t, a, puede) { const ev = t.ev; if (!ev?.votan || !puede([ev.id]) || !Object.keys(ev.votos).length) return null; return contar(e, []); },
+  /** Contar sin esperar a quien falta. En una traición o en telepatía sería trampa, así que ahí se cancela y nadie paga. */
+  revelar(e, t, a, puede) { const ev = t.ev; if (!ev?.votan || !puede([ev.id]) || !Object.keys(ev.votos).length) return null; return ev.t === 'traicion' || ev.t === 'mente' ? pasarTurno(e, [{ f: 'aviso', x: 'No contestaron todos: nadie gana ni paga' }, { f: 'guarda', bien: true }]) : contar(e, []); },
   encender(e, t, a, puede) {
     const ev = t.ev; if (ev?.t !== 'bomba' || ev.paso !== 'lista' || !puede([ev.id])) return null; ev.paso = 'ardiendo'; ev.dura = 16 + J.suerte() * 30; ev.tiene = ev.red ? ev.id : null; t.s++; return [{ f: 'arde' }];
   },
@@ -281,7 +359,7 @@ export function actuar(e, quien, a) {
 const rehacer = t => { if (t.fase === 'mover') { t.ops = opciones(t); t.s++; } };
 function sacarA(e, id) { const t = e.partida.tab, n = t.casas.length, fx = quitarA(e, id); if (t.casas.length < n && t.fase !== 'fin') recolocar(e); return fx; }
 function quitarA(e, id) {
-  const t = e.partida.tab, c = t.casas.find(x => x.ids.includes(id)), ev = t.ev, era = idTurno(t) === id, metido = ev && [ev.id, ev.a, ev.tiene, ev.c?.con, ev.c?.rival, ...(ev.ids || [])].includes(id), fx = [{ f: 'aviso', x: `${J.persona(e, id).nombre} sale del juego` }]; const pos = c.ids.indexOf(id), va = c.vez % c.ids.length;
+  const t = e.partida.tab, c = t.casas.find(x => x.ids.includes(id)), ev = t.ev, era = idTurno(t) === id, metido = ev && [ev.id, ev.a, ev.tiene, ev.con, ev.c?.con, ev.c?.rival, ev.premio?.a, ...(ev.ids || []), ...(ev.t === 'mente' ? ev.ops : [])].includes(id), fx = [{ f: 'aviso', x: `${J.persona(e, id).nombre} sale del juego` }]; const pos = c.ids.indexOf(id), va = c.vez % c.ids.length;
   J.quitar(e, id); t.cel = t.cel.filter(i => i !== id); delete t.misiones[id]; c.ids.splice(pos, 1); if (c.ids.length) c.vez = pos < va ? va - 1 : va % c.ids.length; else { t.casas = t.casas.filter(x => x !== c); t.fichas = t.fichas.filter(f => f.k !== c.k); t.podio = t.podio.filter(k => k !== c.k); if (t.soplo?.k === c.k) t.soplo = null; fx.push({ f: 'reinicia' }); }
   if (t.soplo?.id === id) t.soplo = null; if (t.fase === 'fin') { asentar(e); return fx; } if (t.casas.length < 2 || t.casas.length - t.podio.length < 1 || (t.podio.length && t.casas.length - t.podio.length < 2 && ev?.t !== 'victoria')) return cerrar(e, fx);
   if (era || metido) { t.ev = null; t.ops = []; t.repite = false; t.pares = 0; t.fase = 'tirar'; t.s++; fx.push({ f: 'guarda', bien: true }); if (casa(t) && !era && !t.podio.includes(t.turno)) { ubicar(e); return fx; } return tocaA(e, fx); }
@@ -300,18 +378,24 @@ function meterA(e, p) {
 function recolocar(e) {
   const t = e.partida.tab, a = medida(t.N), b = medida(t.casas.length), k = Object.fromEntries(t.casas.map((c, i) => [c.k, i])), id = i => k[Math.floor(i / 10)] * 10 + i % 10;
   for (const f of t.fichas) { f.i = id(f.i); f.k = k[f.k]; f.p = f.p < 1 ? f.p : f.p >= a.meta ? b.meta : f.p >= a.T ? b.T + Math.min(f.p - a.T, b.L - 2) : lim(Math.round(f.p / a.T * b.T), 1, b.T - 1); }
-  t.turno = k[t.turno]; t.podio = t.podio.map(x => k[x]); if (t.soplo) { t.soplo.i = id(t.soplo.i); t.soplo.k = k[t.soplo.k]; } if (t.ev?.k != null) t.ev.k = k[t.ev.k]; for (const c of t.casas) c.k = k[c.k]; t.N = t.casas.length; t.casillas = barajar(e, b); rehacer(t);
+  t.turno = k[t.turno]; t.podio = t.podio.map(x => k[x]); if (t.soplo) { t.soplo.i = id(t.soplo.i); t.soplo.k = k[t.soplo.k]; } if (t.ev?.k != null) t.ev.k = k[t.ev.k]; for (const c of t.casas) c.k = k[c.k]; t.N = t.casas.length; t.casillas = barajar(e, b, porEquipos(t)); rehacer(t);
 }
 /** Si se agregó o quitó gente mientras se jugaba otra cosa, el tablero se pone al día. Si ya no quedan dos casas, empieza otra partida. */
 export function conciliar(e) {
-  const t = e.partida.tab; if (t.casas.filter(c => c.ids.some(id => J.persona(e, id))).length < 2) return montar(e); for (const id of t.casas.flatMap(c => c.ids)) if (!J.persona(e, id)) { e.jugadores.push({ id, nombre: '' }); sacarA(e, id); }
-  const hay = t.casas.flatMap(c => c.ids); for (const p of e.jugadores.filter(q => !hay.includes(q.id))) { e.jugadores = e.jugadores.filter(q => q !== p); meterA(e, p); } ubicar(e);
+  const t = e.partida.tab; if (t.casas.filter(c => c.ids.some(id => J.persona(e, id))).length < 2) return montar(e); 
+  // Las parejas de la versión 2.0 no tenían nombre
+  if (!porEquipos(t) && t.casas.some(c => c.ids.length > 1)) t.casas.forEach((c, i) => Object.assign(c, EQUIPOS[i]));
+  for (const id of t.casas.flatMap(c => c.ids)) if (!J.persona(e, id)) { e.jugadores.push({ id, nombre: '' }); sacarA(e, id); }
+  const hay = t.casas.flatMap(c => c.ids); for (const p of e.jugadores.filter(q => !hay.includes(q.id))) { e.jugadores = e.jugadores.filter(q => q !== p); meterA(e, p); } if (t.fase !== 'fin' && t.N !== t.casas.length) recolocar(e); ubicar(e);
 }
 
 /** Lo que ve un celular. No lleva límites ni gustos de nadie, ni votos sin revelar, ni misiones ajenas. */
 export function vista(e, para) {
-  const P = e.partida, t = P.tab, ev = t.ev && { ...t.ev }; if (ev?.votan) ev.votos = Object.fromEntries(Object.keys(ev.votos).map(i => [i, true]));
-  if (ev?.t === 'carta') { const p = J.persona(e, ev.id); ev.paga = J.puntos(e, ev.id).escudos > 0 ? 'escudo' : e.ajustes.fuerza === 0 || p.bebe === false ? 'castigo' : J.costoPasar(e, ev.c); ev.gira = e.ajustes.cara !== 'destino' ? 'gratis' : ev.c.volteada ? null : ev.paga === 'castigo' ? 'gratis' : 'trago'; }
+  const P = e.partida, t = P.tab, ev = t.ev && { ...t.ev }; delete ev?.crudo; if (ev?.votan) ev.votos = Object.fromEntries(Object.keys(ev.votos).map(i => [i, true]));
+  if (ev?.t === 'carta') {
+    const sin = e.ajustes.fuerza === 0 || (!ev.grupo && J.persona(e, ev.id).bebe === false); ev.paga = !ev.grupo && J.puntos(e, ev.id).escudos > 0 ? 'escudo' : sin ? 'castigo' : J.costoPasar(e, ev.c); ev.gira = ev.debe ? null : e.ajustes.cara !== 'destino' ? 'gratis' : ev.c.volteada ? null : sin ? 'gratis' : 'trago';
+    ev.relevos = relevos(e, ev); ev.precio = sin ? 0 : J.cantidad(1, e.ajustes.fuerza);
+  }
   const { misiones, ...tab } = t, mia = misiones[para];
-  return { yo: para || null, gente: e.jugadores.map(({ id, nombre }) => ({ id, nombre, color: t.casas.find(c => c.ids.includes(id))?.color, ...(({ hechos, pasadas, tragos, escudos }) => ({ hechos, pasadas, tragos, escudos }))(J.puntos(e, id)) })), tab: { ...tab, ev }, turno: idTurno(t), jugadas: P.jugadas, reglas: P.mandamientos, males: P.maldiciones, mision: mia ? { x: mia.x, lista: madura(e, mia) } : null };
+  return { yo: para || null, gente: e.jugadores.map(({ id, nombre }) => ({ id, nombre, color: t.casas.find(c => c.ids.includes(id))?.color, ...(({ hechos, pasadas, tragos, escudos, traiciones }) => ({ hechos, pasadas, tragos, escudos, traiciones }))(J.puntos(e, id)) })), tab: { ...tab, ev }, turno: idTurno(t), jugadas: P.jugadas, reglas: P.mandamientos, males: P.maldiciones, mision: mia ? { x: mia.x, lista: madura(e, mia) } : null };
 }

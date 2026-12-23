@@ -1,23 +1,5 @@
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { mesa, T, hace, uno, jugada, sano } from './ayuda.mjs';
 import * as J from '../src/juego.js'; import * as Q from '../src/parques.js'; import * as D from '../src/datos.js'; import { FIGURAS } from '../src/casillas.js';
-const mesa = (n = 4, a = {}) => { const e = J.nuevo(); Object.assign(e.ajustes, { modo: 'parques' }, a); for (let i = 0; i < n; i++) e.jugadores.push({ id: 'p' + i, nombre: 'N' + i, color: J.COLORES[i % 12], sexo: 'hm'[i % 2], bebe: true, contacto: true, pareja: null }); J.empezar(e); Q.montar(e); return e; };
-const T = e => e.partida.tab, hace = (e, a, quien = '*') => Q.actuar(e, quien, a), uno = l => l[Math.floor(J.suerte() * l.length)];
-/** Una jugada válida cualquiera para el momento en que está la mesa. */
-function jugada(e) {
-  const t = T(e), ev = t.ev, ids = e.jugadores.map(p => p.id); if (t.fase === 'fin') return null; if (t.fase === 'tirar') return { k: 'tirar' }; if (t.fase === 'mover') return { k: 'mover', o: Math.floor(J.suerte() * t.ops.length) };
-  switch (ev.t) {
-    case 'carta': return { k: uno(['cumplir', 'cumplir', 'cumplir', 'pasar', 'voltear', 'otra']) }; case 'pacto': return { k: uno(['sellar', 'pagar', 'otra']) }; case 'especial': case 'propia': return { k: 'listo' }; case 'ruleta': case 'botella': return { k: 'girar' };
-    case 'comida': return { k: 'castigo', v: uno(['bebe', 'carta']) }; case 'bebe': return { k: 'seguir' }; case 'reparte': return { k: 'repartir', v: { [uno(ids.filter(i => i !== ev.id))]: ev.n } };
-    case 'nunca': return { k: 'votar', v: Object.fromEntries(ev.votan.map(i => [i, J.suerte() < .4 ? 1 : 0])) }; case 'quien': return { k: 'votar', v: Object.fromEntries(ev.votan.map(i => [i, uno([...ids, null])])) }; case 'duelo': return { k: 'votar', v: Object.fromEntries(ev.votan.map(i => [i, uno(ev.ids)])) };
-    case 'bomba': return ev.paso === 'lista' ? { k: 'encender' } : ev.paso === 'explotada' ? { k: 'tenia', id: uno(ids) } : ev.red && J.suerte() < .7 ? { k: 'soltar' } : { k: 'explotar' }; case 'victoria': return ev.deseo ? { k: 'podio' } : { k: 'deseo', v: 2 };
-  } throw Error('momento desconocido: ' + ev.t);
-}
-function sano(e) {
-  const t = T(e), m = Q.medida(t.N); if (t.fase !== 'fin') { assert.equal(t.casas.length, t.N, 'sobran o faltan brazos'); assert.equal(t.casillas.length, m.T); assert.deepEqual(t.casas.map(c => c.k), t.casas.map((_, k) => k)); assert.equal(new Set(t.casas.map(c => c.color)).size, t.N); } assert.equal(e.jugadores[e.partida.turno].id, Q.idTurno(t)); assert.ok(e.jugadores.length === t.casas.flatMap(c => c.ids).length);
-  for (const f of t.fichas) { assert.ok(Number.isInteger(f.p) && f.p >= -1 && f.p <= m.meta, 'ficha fuera del tablero'); assert.ok(Q.casa(t, f.k)); }
-  assert.equal(new Set(t.fichas.map(f => f.i)).size, t.fichas.length); if (t.fase === 'evento') assert.ok(t.ev); if (t.fase === 'tirar' || t.fase === 'mover') assert.ok(!t.ev && !t.podio.includes(t.turno)); if (t.fase === 'mover') assert.ok(t.ops.length > 0 && t.ops.length <= 12);
-  if (t.fase !== 'fin') { const r = Q.responden(t); assert.ok(r.every(i => J.persona(e, i)), 'responde alguien que no está: ' + JSON.stringify([r, t.ev])); }
-}
 
 test('el tablero está completo y es justo en todos los tamaños', () => {
   J.semilla(1); for (let n = 2; n <= 16; n++) for (let i = 0; i < 30; i++) {
@@ -30,8 +12,8 @@ test('el tablero está completo y es justo en todos los tamaños', () => {
 
 test('partidas enteras al azar: siempre terminan y nunca se rompen', () => {
   const largo = {}; for (let s = 1; s <= 240; s++) {
-    J.semilla(s); const n = 2 + s % 11, F = [1, 2, 4][s % 3], e = mesa(n, { fichas: F, atrevido: 1 + s % 4, fuerza: s % 4, cara: s % 2 ? 'destino' : 'libre', duplas: s % 5 === 0 }); if (s % 3 === 0) e.jugadores[1].bebe = false; if (s % 4 === 0) e.jugadores[0].contacto = false; if (s % 2) hace(e, { k: 'cel', ids: e.jugadores.slice(1).map(p => p.id) });
-    let i = 0, premio = false; for (; i < 60000; i++) { const a = jugada(e); if (!a) break; const antes = T(e).s, fx = hace(e, { ...a, s: antes }); if (fx === null) assert.ok(a.k === 'otra' || (a.k === 'voltear' && T(e).ev.c.volteada), 'acción válida rechazada: ' + JSON.stringify([a, T(e).ev])); else assert.ok(Array.isArray(fx)); if (T(e).ev?.t === 'victoria') premio = true; sano(e); const v = JSON.stringify(Q.vista(e, 'p1')); assert.ok(!/undefined|NaN|\{[jkabt]\d?\}/.test(v)); }
+    J.semilla(s); const n = 2 + s % 11, F = [1, 2, 4][s % 3], e = mesa(n, { fichas: F, atrevido: 1 + s % 4, fuerza: s % 4, cara: s % 2 ? 'destino' : 'libre', equipos: s % 2 ? 0 : 2 + s % 3 }); if (s % 3 === 0) e.jugadores[1].bebe = false; if (s % 4 === 0) e.jugadores[0].contacto = false; if (s % 2) hace(e, { k: 'cel', ids: e.jugadores.slice(1).map(p => p.id) });
+    let i = 0, premio = false; for (; i < 60000; i++) { const a = jugada(e); if (!a) break; const antes = T(e).s, fx = hace(e, { ...a, s: antes }); if (fx === null) assert.ok(a.k === 'otra' || (a.k === 'voltear' && (T(e).ev.c.volteada || T(e).ev.debe)) || (a.k === 'elegir' && !Object.keys(a.v).length) || (a.k === 'diablo' && T(e).ev.que === 'trato'), 'acción válida rechazada: ' + JSON.stringify([a, T(e).ev])); else assert.ok(Array.isArray(fx)); if (T(e).ev?.t === 'victoria') premio = true; sano(e); const v = JSON.stringify(Q.vista(e, 'p1')); if (/undefined|NaN|\{\w+\}/.test(v)) assert.fail(v.match(/.{0,60}(undefined|NaN|\{\w+\}).{0,30}/)[0]); }
     assert.equal(T(e).fase, 'fin', `semilla ${s} no termina`); assert.ok(premio && T(e).podio.length >= 1); (largo[`${n <= 8 ? n : '9+'}·${F}`] ||= []).push(e.partida.jugadas);
   } globalThis.LARGO = largo;
 });
@@ -68,7 +50,7 @@ test('la bomba salta entre celulares y solo la suelta quien la tiene', () => {
 
 test('gente que entra y sale a media partida', () => {
   for (let s = 1; s <= 160; s++) {
-    J.semilla(s); const e = mesa(3 + s % 8, { fichas: 1 + s % 2, duplas: s % 4 === 0 }); let nuevo = 0; hace(e, { k: 'cel', ids: e.jugadores.slice(2).map(p => p.id) });
+    J.semilla(s); const e = mesa(3 + s % 8, { fichas: 1 + s % 2, equipos: s % 2 ? 0 : 2 + s % 3 }); let nuevo = 0; hace(e, { k: 'cel', ids: e.jugadores.slice(2).map(p => p.id) });
     for (let i = 0; i < 700; i++) { const z = J.suerte(); if (T(e).fase === 'fin') break; if (z < .03) { const id = uno(e.jugadores).id, n = e.jugadores.length, fx = hace(e, { k: 'quitar', id }); assert.ok(n > 2 ? fx && e.jugadores.length === n - 1 : fx === null); } else if (z < .06) hace(e, { k: 'entra', p: { id: 'x' + nuevo++, nombre: 'Nuevo', color: J.COLORES[0], sexo: 'm', bebe: true, contacto: true, pareja: null } }); else if (z < .08) hace(e, { k: 'saltar' }); else if (z < .1) hace(e, { k: 'soplar' }, uno(e.jugadores).id); else if (z < .12) { const id = uno(e.jugadores).id; hace(e, { k: 'mision', id, a: uno(e.jugadores).id }); } else { const a = jugada(e); if (a) hace(e, a); } sano(e); }
   }
 });

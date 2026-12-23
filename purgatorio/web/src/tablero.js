@@ -50,7 +50,7 @@ export class Tablero {
 
   // ───── Construcción
   montar(v) {
-    const t = v.tab, nombres = t.casas.map(c => c.ids.map(id => v.gente.find(p => p.id === id)?.nombre).join(' y ')), firma = JSON.stringify([t.N, t.casillas, t.casas.map(c => [c.k, c.color, c.figura]), t.fichas.map(f => f.i), nombres]);
+    const t = v.tab, nombres = t.casas.map(c => c.nombre || v.gente.find(p => p.id === c.ids[0])?.nombre || ''), firma = JSON.stringify([t.N, t.casillas, t.casas.map(c => [c.k, c.color, c.figura]), t.fichas.map(f => f.i), nombres]);
     this.g.visible = true; if (firma === this.firma) return; this.firma = firma; this.giro.traverse(o => { if (o.userData.propio) { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { m.map?.dispose(); m.dispose(); } } }); this.giro.clear(); this.fichas.clear(); this.jaulas.clear(); this.fuegos = [];
     this.medidas(t.N); const m = this.m; sem = 77;
     this.isla(t); this.casillas(t); this.paraiso(); if (m.E) this.braseros(); for (let k = 0; k < m.N; k++) this.calabozo(k, t.casas.findIndex(c => c.k === k), t, nombres);
@@ -174,7 +174,7 @@ export class Tablero {
     await this.esc.anim(.16, q => o.scale.set(1 + brinco(q) * .2, 1 - brinco(q) * .26, 1 + brinco(q) * .2), E.lin);
   }
   hundir(i) { this.esc.anim(.3, q => this.alza(i, -.1 * brinco(q)), E.lin); }
-  async abrirJaula(k, si) { const j = this.jaulas.get(k); if (!j) return; this.esc.sonar('celda'); const a = j.jaula.position.y, b = si ? 2.6 : 0; await this.esc.anim(.45, q => { j.jaula.position.y = lerp(a, b, q); }, si ? E.back : E.io); }
+  async abrirJaula(k, si) { const j = this.jaulas.get(k); if (!j) return; this.esc.sonar(si ? 'abre' : 'celda'); const a = j.jaula.position.y, b = si ? 2.6 : 0; await this.esc.anim(.45, q => { j.jaula.position.y = lerp(a, b, q); }, si ? E.back : E.io); }
   async vuelo(o, b, { dur = .9, alto = 4, giros = 2, talla = 1 } = {}) { const a = o.position.clone(), s = o.scale.x; await this.esc.anim(dur, (_, q) => { o.position.lerpVectors(a, b, q); o.position.y = lerp(a.y, b.y, q) + brinco(q) * alto; o.rotation.x = q * TAU * giros; o.scale.setScalar(lerp(s, talla, q)); }, E.lin); o.rotation.set(0, 0, 0); }
   async salir(i) { const o = this.fichas.get(i), k = Math.floor(i / 10); this.desmarcar(); this.mirar([this.punto(k, -1), this.punto(k, 0)], { incl: .95, vuelta: this.de(k), min: 8 }); await this.esc.espera(.5); await this.abrirJaula(k, true); await this.vuelo(o, this.punto(k, 0), { dur: .7, alto: 2.4, giros: 1 }); this.esc.sonar('cae'); this.chispa(this.punto(k, 0), '#ffe08a', 6); await this.abrirJaula(k, false); }
   async aLaCarcel(i, modo) {
@@ -188,7 +188,7 @@ export class Tablero {
     await this.esc.anim(2, (_, q) => { const r = brinco(q), g = q * TAU * 1.5; o.position.set(lerp(a.x, b.x, q) + Math.sin(g) * r * .9, lerp(a.y, b.y, q) + r * 4.2, lerp(a.z, b.z, q) + Math.cos(g) * r * .9); o.rotation.y = g * 2; h.opacity = .14 + r * .6; }, E.lin); o.rotation.set(0, 0, 0); h.opacity = .14; o.scale.setScalar(.85); this.chispa(b, '#ffe9a0', 10, .8, .55); this.esc.sonar('campana');
   }
   /** Lluvia de papelitos sobre el tablero. */
-  fiesta() { const m = this.confeti; m.v = Array.from({ length: m.count }, () => ({ p: V(CX + (Math.random() - .5) * 16, 9 + Math.random() * 12, 4 + Math.random() * 6), v: V((Math.random() - .5) * 2, -2.2 - Math.random() * 2.6, 0), g: Math.random() * TAU, w: 3 + Math.random() * 7 })); m.visible = true; m.vida = 7; this.esc.sonar('gloria'); }
+  fiesta() { const m = this.confeti; m.v = Array.from({ length: m.count }, () => ({ p: V(CX + (Math.random() - .5) * 16, 9 + Math.random() * 12, 4 + Math.random() * 6), v: V((Math.random() - .5) * 2, -2.2 - Math.random() * 2.6, 0), g: Math.random() * TAU, w: 3 + Math.random() * 7 })); m.visible = true; m.vida = 7; this.esc.sonar('gloria'); this.esc.sonar('fiesta'); }
 
   paso(dt, t) {
     if (!this.g.visible || !this.m) return; const e = this.esc, q = e.calma ? 0 : 1; this.lava.value = t * q; this.base.rotation.x = this.incl; this.giro.rotation.y = this.vuelta; this.base.position.y = Math.sin(t * .9) * .07 * q; this.base.rotation.z = Math.sin(t * .6) * .006 * q + e.inclina.x * .03; this.sol.rotation.y = t * .1 * q;

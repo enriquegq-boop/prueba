@@ -608,7 +608,7 @@ export const MODOS = [
 ];
 
 // ───── Parqués
-// peso: qué tanto sale en el tablero · min: personas que necesita · grupo: se puede quitar al preparar la noche
+// peso: qué tanto sale en el tablero · min: personas que necesita · grupo: se puede quitar al preparar la noche · equipo: solo si se juega en equipos
 export const CASILLAS = {
   infierno: { nombre: 'Infierno', nota: 'Una carta sin piedad', peso: 6 },
   tierra: { nombre: 'Tierra', nota: 'Una carta de chismes y confesiones', peso: 5 },
@@ -624,6 +624,10 @@ export const CASILLAS = {
   milagro: { nombre: 'Milagro', nota: 'Un escudo para no pagar', peso: 2, sorpresa: true },
   maldicion: { nombre: 'Maldición', nota: 'Te persigue tres turnos', peso: 2, sorpresa: true },
   mandamiento: { nombre: 'Mandamiento', nota: 'Una regla nueva para la mesa', peso: 1, sorpresa: true },
+  dilema: { nombre: 'Dilema', nota: 'El equipo decide quién se sacrifica', peso: 6, grupo: 'equipo', equipo: true },
+  juntos: { nombre: 'Todos a una', nota: 'Lo hace el equipo entero o nadie', peso: 3, grupo: 'equipo', equipo: true },
+  traicion: { nombre: 'Traición', nota: 'Lealtad o puñalada, en secreto', peso: 3, grupo: 'equipo', equipo: true },
+  mente: { nombre: 'Telepatía', nota: 'Contesten lo mismo sin hablarse', peso: 3, grupo: 'equipo', equipo: true },
   escalera: { nombre: 'Escalera', nota: 'Subes hasta el próximo seguro', peso: 2, grupo: 'trampas' },
   foso: { nombre: 'Resbalón', nota: 'Vuelves al seguro anterior', peso: 1, grupo: 'trampas' },
   boca: { nombre: 'Boca del infierno', nota: 'Directo a la cárcel', peso: 1, grupo: 'trampas' },
@@ -633,9 +637,7 @@ export const CASILLAS = {
   meta: { nombre: 'El cielo', nota: 'Quien lleva aquí todas sus fichas gana' },
   carcel: { nombre: 'La cárcel', nota: 'Se sale con pares o sobornando al diablo' },
 };
-export const GRUPOS = { nunca: 'Yo nunca', quien: '¿Quién?', ruleta: 'Ruleta', botella: 'Botella', bomba: 'Bomba', trampas: 'Trampas' };
-/** Equipos del parqués. La figura es la de FIGURAS (casillas.js). */
-export const EQUIPOS = [['Los Angelitos', '#2d6fb8', 9], ['Los Demonios', '#d6452b', 1], ['Los Benditos', '#e0a021', 0], ['Los Pecadores', '#c2487f', 11], ['Las Ánimas', '#17898c', 13], ['Los Malditos', '#6b4fb0', 15], ['Los Infieles', '#2f8a5b', 4], ['Los Borrachos', '#a8602c', 10]].map(([nombre, color, figura]) => ({ nombre, color, figura }));
+export const GRUPOS = { equipo: 'Dilemas y traiciones', nunca: 'Yo nunca', quien: '¿Quién?', ruleta: 'Ruleta', botella: 'Botella', bomba: 'Bomba', trampas: 'Trampas' };
 /** Lo que puede pedir quien llega primero al cielo. */
 export const DESEOS = [
   'Elige a alguien: te sirve todos los tragos hasta que acabe la noche.', 'La mesa entera brinda de pie por ti y bebe {t2}.', 'Elige a dos personas: cada una confiesa algo que nunca ha contado.',

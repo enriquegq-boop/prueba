@@ -55,10 +55,12 @@ function dorado(c, reino, color, cara) {
 }
 const lienzo = () => { const t = document.createElement('canvas'); t.width = CW; t.height = CH; return [t, t.getContext('2d')]; };
 
-function partir(c, texto, ancho) { const l = []; let a = ''; for (const p of texto.split(/\s+/)) { const b = a ? a + ' ' + p : p; if (a && c.measureText(b).width > ancho) { l.push(a); a = p; } else a = b; } if (a) l.push(a); return l; }
+/** Corta en renglones. Donde el texto trae un salto empieza otro párrafo, con un renglón vacío antes. */
+const partir = (c, texto, ancho) => texto.split('\n').flatMap((x, i) => { const l = i ? [''] : []; let a = ''; for (const p of x.split(/\s+/)) { const b = a ? a + ' ' + p : p; if (a && c.measureText(b).width > ancho) { l.push(a); a = p; } else a = b; } if (a) l.push(a); return l; });
+const AIRE = .5, filas = l => l.reduce((s, x) => s + (x ? 1 : AIRE), 0); // lo que ocupa el renglón vacío
 /** Reparte el texto en renglones parecidos, para que no quede una palabra suelta al final. */
 function ajustar(c, texto, ancho, alto) {
-  for (let t = 72; t >= 26; t -= 2) { c.font = `600 ${t}px Grenze`; let l = partir(c, texto, ancho); if (l.length * t * 1.14 > alto || l.some(x => c.measureText(x).width > ancho)) continue; for (let a = ancho * .95; a > ancho * .6; a -= 12) { const m = partir(c, texto, a); if (m.length > l.length) break; l = m; } return [t, l]; }
+  for (let t = 72; t >= 26; t -= 2) { c.font = `600 ${t}px Grenze`; let l = partir(c, texto, ancho); if (filas(l) * t * 1.14 > alto || l.some(x => c.measureText(x).width > ancho)) continue; for (let a = ancho * .95; a > ancho * .6; a -= 12) { const m = partir(c, texto, a); if (m.length > l.length) break; l = m; } return [t, l]; }
   c.font = '600 26px Grenze'; return [26, partir(c, texto, ancho)];
 }
 
@@ -76,8 +78,8 @@ export function pintar(reino, cara, { titulo, texto, propia } = {}) {
   if (cara === 'dorso') return t;
   c.fillStyle = tinta; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   let tt = 104; do c.font = `600 ${tt -= 4}px "Grenze Gotisch"`; while (c.measureText(titulo).width > CW - 170); c.fillText(titulo, CW / 2, 172);
-  const [px, l] = ajustar(c, texto, CW - 136, 560), y0 = 500 - (l.length - 1) * px * .57 + px * .3;
-  c.font = `600 ${px}px Grenze`; l.forEach((s, i) => c.fillText(s, CW / 2, y0 + i * px * 1.14));
+  const [px, l] = ajustar(c, texto, CW - 136, 560), p = l.map((s, i) => l.slice(0, i + 1).filter(x => !x).length), oro = !p[p.length - 1] ? -1 : titulo === 'Duelo' ? 0 : 1; let y = 500 - (filas(l) - 1) * px * .57 + px * .3;
+  c.font = `600 ${px}px Grenze`; l.forEach((s, i) => { c.fillStyle = p[i] === oro && !claro ? '#ffd77f' : tinta; c.fillText(s, CW / 2, y); y += px * 1.14 * (s ? 1 : AIRE); }); c.fillStyle = tinta; // va dorado lo que cuesta, o quiénes se enfrentan
   if (propia) { c.font = '500 26px Grenze'; c.globalAlpha = .8; c.fillText('carta de la casa', CW / 2, 218); }
   return t;
 }

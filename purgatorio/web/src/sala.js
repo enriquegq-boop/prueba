@@ -1,18 +1,18 @@
 // Sala local: quién juega con su propio celular. No sabe de redes: recibe textos, los revisa y devuelve textos.
 // Nada de lo que llega de otro celular se da por bueno: aquí se limpia, y las reglas validan cada jugada.
-import * as J from './juego.js'; import * as Q from './parques.js';
+import * as J from './juego.js'; import * as Q from './parques.js'; import { FIGURAS } from './casillas.js';
 
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ', azar = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 export const codigoNuevo = () => Array.from({ length: 4 }, () => LETRAS[azar(LETRAS.length)]).join('');
 const llaveNueva = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 export const nombreLimpio = s => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202f\u2066-\u2069<>{},]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 16).trim();
-const PUEDE = ['tirar', 'mover', 'castigo', 'voltear', 'otra', 'cumplir', 'pasar', 'girar', 'sellar', 'pagar', 'listo', 'votar', 'revelar', 'encender', 'soltar', 'tenia', 'repartir', 'seguir', 'soplar', 'mision', 'deseo'];
+const PUEDE = ['tirar', 'mover', 'castigo', 'voltear', 'otra', 'cumplir', 'pasar', 'girar', 'sellar', 'pagar', 'listo', 'votar', 'revelar', 'encender', 'soltar', 'tenia', 'repartir', 'seguir', 'soplar', 'mision', 'deseo', 'relevo', 'elegir', 'diablo', 'hecho'];
 export const LIMITE = 16; const GRACIA = 7000; // lo que se espera a quien se le corta la señal
 
 /** Datos con los que entra una persona nueva. */
 export function persona(e, { nombre, sexo, figura }) {
   const base = nombreLimpio(nombre); if (!base || e.jugadores.length >= LIMITE) return null; let n = base, i = 2; while (e.jugadores.some(p => p.nombre.toLowerCase() === n.toLowerCase())) n = `${base.slice(0, 13)} ${i++}`;
-  const usados = e.jugadores.map(p => p.color); return { id: J.nuevoId(), nombre: n, color: J.COLORES.find(c => !usados.includes(c)) || J.uno(J.COLORES), sexo: 'hmx'.includes(sexo) && sexo ? sexo : 'x', bebe: true, contacto: true, pareja: null, ...(Number.isInteger(figura) && figura >= 0 && figura < 8 ? { figura } : {}) };
+  const usados = e.jugadores.map(p => p.color); return { id: J.nuevoId(), nombre: n, color: J.COLORES.find(c => !usados.includes(c)) || J.uno(J.COLORES), sexo: 'hmx'.includes(sexo) && sexo ? sexo : 'x', bebe: true, contacto: true, pareja: null, ...(Number.isInteger(figura) && figura >= 0 && figura < FIGURAS.length ? { figura } : {}) };
 }
 
 export class Sala {
@@ -48,7 +48,7 @@ export class Sala {
     if (!x.id || !J.persona(e, x.id)) return this.saluda(c);
     if (m.t === 'a') { const a = m.a; if (this.fase() !== 'juego' || !a || typeof a !== 'object' || !PUEDE.includes(a.k) || !this.jugada(a.k === 'mision' ? { ...a, id: x.id } : a, x.id)) this.saluda(c); return; }
     if (m.t === 'r') { if (Number.isInteger(m.cara) && m.cara >= 0 && m.cara < 6) this.cara(m.cara, x.id); return; }
-    if (m.t === 'yo') { const p = J.persona(e, x.id), q = m.p; if (!q || typeof q !== 'object') return; if ('hmx'.includes(q.sexo) && q.sexo) p.sexo = q.sexo; if (['h', 'm', 't', null].includes(q.gusto)) p.gusto = q.gusto; for (const k of ['bebe', 'contacto']) if (typeof q[k] === 'boolean') p[k] = q[k]; if (Number.isInteger(q.figura) && q.figura >= 0 && q.figura < 8) p.figura = q.figura; this.cambio(); return this.saluda(c); }
+    if (m.t === 'yo') { const p = J.persona(e, x.id), q = m.p; if (!q || typeof q !== 'object') return; if ('hmx'.includes(q.sexo) && q.sexo) p.sexo = q.sexo; if (['h', 'm', 't', null].includes(q.gusto)) p.gusto = q.gusto; for (const k of ['bebe', 'contacto']) if (typeof q[k] === 'boolean') p[k] = q[k]; if (Number.isInteger(q.figura) && q.figura >= 0 && q.figura < FIGURAS.length) p.figura = q.figura; this.cambio(); return this.saluda(c); }
     if (m.t === 'adios') { delete S.llaves[x.llave]; const id = x.id; x.id = x.llave = null; if (!e.partida && x.creo === id) J.quitar(e, id); else this.avisar(`${J.persona(e, id).nombre} soltó su celular`); this.pasaLista(); return this.saluda(c); }
   }
 
@@ -57,7 +57,7 @@ export class Sala {
   saluda(c) {
     const x = this.con.get(c), e = this.e(); if (!x) return; if (x.id && !J.persona(e, x.id)) { x.id = null; this.di(c, { t: 'fuera' }); return; }
     if (x.id && this.fase() === 'juego') return this.di(c, { t: 'e', k: x.llave, fx: [], v: Q.vista(e, x.id), yo: this.limites(x.id) }); const estan = this.presentes(), corto = ({ id, nombre, color, figura }) => ({ id, nombre, color, figura });
-    this.di(c, { t: 'sala', tu: x.id, k: x.llave, fase: this.fase(), gente: e.jugadores.map(p => ({ ...corto(p), cel: estan.includes(p.id) })), yo: x.id ? this.limites(x.id) : null, juego: e.partida && this.fase() === 'otro' ? e.partida.modo : null });
+    this.di(c, { t: 'sala', tu: x.id, k: x.llave, fase: this.fase(), gente: e.jugadores.map(p => ({ ...corto(p), cel: estan.includes(p.id) })), yo: x.id ? this.limites(x.id) : null, juego: e.partida && this.fase() === 'otro' ? e.partida.modo : null, equipos: e.ajustes.modo === 'parques' && Q.deCuantos(e) ? Q.bandos(e) : null });
   }
   limites(id) { const p = J.persona(this.e(), id); return { sexo: p.sexo, gusto: J.gusto(p), bebe: p.bebe !== false, contacto: p.contacto !== false, figura: p.figura ?? null }; }
   /** A todas las conexiones: la jugada que acaba de pasar, o la sala de espera. */

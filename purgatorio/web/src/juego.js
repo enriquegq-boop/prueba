@@ -4,7 +4,7 @@ import { MAZOS, NUNCA, QUIEN, PACTOS, BOMBA, MALDICIONES, MANDAMIENTOS, DUELOS, 
 /** Uno por cada persona que cabe en la mesa, todos fáciles de distinguir sobre el tablero. */
 export const COLORES = ['#d6452b', '#2d6fb8', '#e0a021', '#2f8a5b', '#c2487f', '#6b4fb0', '#17898c', '#a8602c', '#93b01e', '#5fb4dc', '#f08a6c', '#7a1f45', '#ad99cc', '#6d6a24', '#8b8f96', '#c94fe0'];
 export const REINOS = ['cielo', 'tierra', 'infierno'];
-export const AJUSTES = { modo: 'cartas', atrevido: 3, fuerza: 2, contacto: true, besos: true, ropa: true, celular: true, sorpresas: true, parejas: true, cara: 'destino', soloPropias: false, fichas: 1, duplas: false, sin: [], sonido: true, vibra: true };
+export const AJUSTES = { modo: 'cartas', atrevido: 3, fuerza: 2, contacto: true, besos: true, ropa: true, celular: true, sorpresas: true, parejas: true, cara: 'destino', soloPropias: false, fichas: 1, equipos: 0, nombres: {}, sin: [], sonido: true, vibra: true };
 export const nuevo = () => ({ v: 1, edad: false, jugadores: [], ajustes: { ...AJUSTES }, propias: [], ruleta: [], vistos: {}, partida: null, sala: null });
 
 let azar = Math.random;
@@ -18,8 +18,12 @@ export const tragos = n => n === 1 ? '1 trago' : `${n} tragos`;
 export const rellenar = (texto, fuerza, quien = {}) => texto
   .replace(/\{t(\d)\}/g, (_, n) => tragos(cantidad(+n, fuerza)))
   .replace(/\{([jkab])\}/g, (_, c) => quien[c] || 'alguien');
+/** Une nombres como se dicen: «Ana, Luis y Mateo». */
+export const juntar = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} ${/^h?i(?!e)/i.test(l[l.length - 1]) ? 'e' : 'y'} ${l[l.length - 1]}`;
 /** Segundos que pide un reto, para ofrecer el cronómetro. */
-export const segundos = t => { const m = t.match(/(\d+) (segundos|minutos)/); return m ? m[1] * (m[2] === 'minutos' ? 60 : 1) : /[Uu]n minuto/.test(t) ? 60 : /[Dd]os minutos/.test(t) ? 120 : 0; };
+/** De quien pasa se burla la mesa, menos si era de besos, contacto o ropa: ahí un «no» no se comenta. */
+export const burla = tags => /[bcr]/.test(tags || '') ? '' : 'pasa';
+export const segundos = t => { const m = t.match(/(\d+) (segundo|minuto)/); return m ? m[1] * (m[2] === 'minuto' ? 60 : 1) : /[Uu]n minuto/.test(t) ? 60 : /[Dd]os minutos/.test(t) ? 120 : 0; };
 
 const permitido = (tags, a) => !(tags.includes('b') && !a.besos) && !(tags.includes('c') && !a.contacto) && !(tags.includes('r') && !a.ropa) && !(tags.includes('f') && !a.celular);
 const cercania = tags => /[bc]/.test(tags), dirigida = tags => /[bcq]/.test(tags);
@@ -41,7 +45,7 @@ export function candidatos(e, yo, tags) {
 }
 
 /** Saca una entrada sin repetir hasta agotar el mazo. Pesan más las del nivel elegido. */
-function sacar(e, clave, lista, cabe = () => true) {
+export function sacar(e, clave, lista, cabe = () => true) {
   const max = e.ajustes.atrevido;
   let pool = lista.filter(c => c.nivel <= max && permitido(c.tags, e.ajustes) && cabe(c));
   // El infierno no baja el tono: solo da cartas del nivel elegido y del anterior, mientras queden suficientes
@@ -78,7 +82,7 @@ const terceras = (gente, j, tags) => gente.filter(p => p.id !== j?.id && (!tags.
 function dirigir(e, yo, c) {
   let gente = candidatos(e, yo, c.tags); if (/\{k\}/.test(c.texto)) gente = gente.filter(p => terceras(gente, p, c.tags).length);
   const j = gente.length ? uno(gente) : null, resto = terceras(gente, j, c.tags), k = resto.length ? uno(resto) : null;
-  return { texto: rellenar(c.texto, e.ajustes.fuerza, { j: j?.nombre, k: k?.nombre }), nivel: c.nivel, tags: c.tags, propia: !!c.propia, con: /\{j\}/.test(c.texto) ? j?.id : null };
+  return { texto: rellenar(c.texto, e.ajustes.fuerza, { j: j?.nombre, k: k?.nombre }), nivel: c.nivel, tags: c.tags, propia: !!c.propia, con: /\{j\}/.test(c.texto) ? j?.id : null, y: /\{k\}/.test(c.texto) ? k?.id : null };
 }
 export function carta(e, mazo) {
   const yo = actual(e), cabe = c => { const g = candidatos(e, yo, c.tags); return ((!/\{j\}/.test(c.texto) && !dirigida(c.tags)) || g.length > 0) && (!/\{k\}/.test(c.texto) || g.some(p => terceras(g, p, c.tags).length)); };
@@ -89,9 +93,10 @@ export function carta(e, mazo) {
 const TITULOS = { maldicion: 'Maldición', mandamiento: 'Mandamiento', milagro: 'Milagro', duelo: 'Duelo', todos: 'Toda la mesa', agua: 'Agua bendita' };
 const DE = { maldicion: 'infierno', mandamiento: 'tierra', milagro: 'cielo', duelo: 'infierno', todos: 'tierra', agua: 'cielo' };
 const TEXTOS = { maldicion: base(MALDICIONES), mandamiento: base(MANDAMIENTOS), milagro: base(MILAGROS), duelo: base(DUELOS), todos: base(TODOS), agua: base(AGUA) };
-export function especial(e, tipo) {
+/** rivales: entre quiénes sale el rival de un duelo. Si no se dice, cualquiera. */
+export function especial(e, tipo, rivales) {
   const yo = actual(e), clave = 'x' + tipo, lista = TEXTOS[tipo], c = sacar(e, clave, lista);
-  const rival = uno(e.jugadores.filter(p => p.id !== yo.id)), otro = e.jugadores.filter(p => p.id !== yo.id && p.id !== rival.id);
+  const rival = uno(e.jugadores.filter(p => rivales ? rivales.includes(p.id) : p.id !== yo.id)), otro = e.jugadores.filter(p => p.id !== yo.id && p.id !== rival.id);
   const texto = rellenar(c.texto, e.ajustes.fuerza, { j: tipo === 'duelo' ? (otro.length ? uno(otro).nombre : 'alguien famoso') : rival.nombre });
   return { clase: 'especial', tipo, mazo: DE[tipo], titulo: TITULOS[tipo], texto: tipo === 'duelo' ? `${yo.nombre} contra ${rival.nombre}. ${texto}` : texto, rival: tipo === 'duelo' ? rival.id : null };
 }

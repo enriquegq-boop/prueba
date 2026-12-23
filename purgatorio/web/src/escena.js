@@ -242,7 +242,7 @@ export class Escena {
   async juicio(gente) {
     this.quitarAlmas(); const g = this.almas = new T.Group(), por = {}; gente.forEach(p => (por[p.reino] ||= []).push(p)); const cosas = [];
     for (const [r, l] of Object.entries(por)) l.forEach((p, i) => { const f = Math.floor(i / 5), m = this.ficha(p, 1.9), n = Math.min(5, l.length - f * 5); m.destino = [(i % 5 - (n - 1) / 2) * 5.1, Y[r] + { cielo: 1, tierra: 1.4, infierno: .6 }[r] - f * 4.7 + (l.length <= 5 ? 0 : 2.2)]; m.position.set((Math.random() - .5) * 6, 0, 3); g.add(m); cosas.push(m); }); this.s.add(g);
-    await this.ir('juicio', 1); await Promise.all(cosas.map((m, i) => { const x = m.position.x, [X, YY] = m.destino, atr = i * .16; return this.anim(1.9 + atr, k => { const q = E.back(lim((k * (1.9 + atr) - atr) / 1.9)); m.position.set(lerp(x, X, q), lerp(0, YY, q), 3); m.rotation.y = (1 - q) * TAU * 2; }, E.lin); })); this.sonar('campana');
+    await this.ir('juicio', 1); this.sonar('gloria'); await Promise.all(cosas.map((m, i) => { const x = m.position.x, [X, YY] = m.destino, atr = i * .16; return this.anim(1.9 + atr, k => { const q = E.back(lim((k * (1.9 + atr) - atr) / 1.9)); m.position.set(lerp(x, X, q), lerp(0, YY, q), 3); m.rotation.y = (1 - q) * TAU * 2; }, E.lin); })); this.sonar('fiesta');
   }
   quitarAlmas() { if (this.almas) { this.s.remove(this.almas); this.almas = null; } }
 }
