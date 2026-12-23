@@ -80,8 +80,8 @@ class Servidor(private val leer: (String) -> InputStream, private val oye: Oyent
             }
             else -> {
                 val ruta = if (p.ruta == "/") "invitado.html" else p.ruta.drop(1); if (!PUBLICO.matches(ruta)) return responde(sal, 404)
-                // Las letras y los sonidos ya vienen comprimidos y no cambian de una partida a otra: el navegador los guarda
-                val fijo = ruta.endsWith("woff2") || ruta.endsWith("bin"); val datos = listos.getOrPut(ruta) { val x = leer(ruta).use { it.readBytes() }; if (fijo) x else comprime(x) }
+                // Las letras, los fondos y los sonidos ya vienen comprimidos y no cambian de una partida a otra: el navegador los guarda
+                val fijo = ruta.endsWith("woff2") || ruta.endsWith("webp") || ruta.endsWith("bin"); val datos = listos.getOrPut(ruta) { val x = leer(ruta).use { it.readBytes() }; if (fijo) x else comprime(x) }
                 responde(sal, 200, datos, TIPOS.getValue(ruta.substringAfterLast('.')), if (fijo) "" else "Content-Encoding: gzip\r\n", if (fijo) "max-age=604800" else "no-store")
             }
         }
@@ -134,8 +134,8 @@ class Servidor(private val leer: (String) -> InputStream, private val oye: Oyent
 
     companion object {
         const val PUERTO = 8666; private val VACIO = ByteArray(0)
-        private val DIRECCION = Regex("""(\d{1,3}(\.\d{1,3}){3}|localhost)(:\d{1,5})?"""); private val PUBLICO = Regex("""invitado\.(html|js)|estilo\.css|LICENCIAS\.txt|sonidos\.bin|fuentes/[a-z0-9-]+\.woff2""")
-        private val TIPOS = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css", "txt" to "text/plain", "woff2" to "font/woff2", "bin" to "application/octet-stream")
+        private val DIRECCION = Regex("""(\d{1,3}(\.\d{1,3}){3}|localhost)(:\d{1,5})?"""); private val PUBLICO = Regex("""invitado\.(html|js)|estilo\.css|LICENCIAS\.txt|sonidos\.bin|fuentes/[a-z0-9-]+\.woff2|fondos/[a-z]+\.webp""")
+        private val TIPOS = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css", "txt" to "text/plain", "woff2" to "font/woff2", "webp" to "image/webp", "bin" to "application/octet-stream")
         private val DATOS = Regex("^(rmnet|r_rmnet|ccmni|cc\\dmni|ccemni|seth|sipa|umts|wwan|pdp|tun|ppp|dummy|p2p|v4-|clat|ipsec)"); private val WIFI = Regex("^(wlan|swlan|ap|softap|wl|wifi|eth|br)")
         private fun cerrar(c: Socket) { try { c.close() } catch (_: IOException) { } }
         private fun local(d: InetAddress) = d.isSiteLocalAddress || d.isLoopbackAddress || d.isLinkLocalAddress

@@ -67,10 +67,11 @@ Hace falta Node 20, Java 17, Gradle 8.14 y el SDK de Android. Deja el APK en `di
 - `web/src/juego.js`, `parques.js` y `equipos.js`: reglas, sin interfaz
 - `web/src/sonido.js`: qué suena y cuándo. Las grabaciones están en `web/sonidos`, con su origen y la receta que las corta
 - `web/src/escena.js`, `tablero.js`, `casillas.js` y `cartas.js`: mundo 3D, tablero del parqués y dibujo de las cartas
+- `web/src/fondos.js`: los fondos. Junta las láminas de `web/fondos`, cada una a su profundidad; ahí mismo están su origen y la receta
 - `web/src/app.js`: pantallas del celular que crea la partida
 - `web/src/mesa.js`: pantallas del parqués, iguales en todos los celulares
 - `web/src/sala.js`: quién juega desde dónde y qué se le permite, sin saber de redes
 - `web/src/invitado.js`: la página que abren los demás
 - `android`: la app que lo envuelve. `Servidor.kt` reparte la página y los mensajes en la red local
 
-Usa three.js, Preact, htm y uqr (MIT / Apache 2.0), las tipografías Grenze, Grenze Gotisch y Alegreya Sans (SIL OFL 1.1) y grabaciones de dominio público (CC0), detalladas en `web/sonidos/ORIGEN.md`.
+Usa three.js, Preact, htm y uqr (MIT / Apache 2.0), las tipografías Grenze, Grenze Gotisch y Alegreya Sans (SIL OFL 1.1) y grabaciones, fotos y escaneos de dominio público (CC0), detallados en `web/sonidos/ORIGEN.md` y `web/fondos/ORIGEN.md`.

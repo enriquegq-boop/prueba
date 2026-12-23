@@ -1,0 +1,2 @@
+from grada import *
+d = capas(O + 'monte.exr'); a = d['Combined'][..., 3:]; c = d['Combined'][..., :3]; h, w = a.shape[:2]; Y = np.linspace(1, 0, h)[:, None, None]; c = c / np.maximum(a, 1e-3); c = tono(c * .95); hz = np.array([.62, .66, .76]) * paso(.0, .5, Y) + np.array([.90, .76, .62]) * (1 - paso(.0, .5, Y)); f = .16 + .34 * (1 - paso(.0, .42, Y)); c = c * (1 - f) + hz * f; a = a * paso(.0, .10, Y); np.save(O + 'monte_g.npy', np.dstack([c * a, a]).astype('f4')); guarda('monte.png', srgb(c * a + (1 - a) * np.array([.45, .62, .82])))

@@ -1,0 +1,3 @@
+from grada import *
+d = capas(O + 'sierra.exr'); c = d['Combined'][..., :3]; a = d['Combined'][..., 3:]; z = d['Depth.Z']; z = np.where(z > 1e5, 100, z) - 60; h, w = z.shape; f = (1 - np.exp(-np.clip(z, 0, 60) / 26))[..., None]; Y = np.linspace(1, 0, h)[:, None, None]
+hz = np.array([.52, .60, .78]) * (1 - paso(.55, .1, Y)) + np.array([.92, .74, .56]) * paso(.55, .1, Y); c = (tono(c / np.maximum(a, 1e-3) * 1.2) * (1 - f) + hz * .80 * f) * a; np.save(O + 'sierra_g.npy', np.dstack([c, a]).astype('f4')); sk = np.array([.16, .34, .66]) * (Y) + np.array([.95, .76, .56]) * (1 - Y); guarda('sierra.png', srgb(c + (1 - a) * sk)); print(np.percentile(z, [1, 50, 90]))

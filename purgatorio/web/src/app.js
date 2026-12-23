@@ -224,7 +224,7 @@ function Menu() {
 function Juicio() {
   const r = U.r, frase = { cielo: 'se gana el cielo', tierra: 'se queda en la tierra', infierno: 'arde en el infierno' };
   const texto = () => 'Juicio final de Purgatorio\n' + r.gente.map(p => `${p.nombre} ${frase[p.reino]}`).join('\n') + (r.premios.length ? '\n\n' + r.premios.map(([t, l]) => `${t}: ${l.join(' y ')}`).join('\n') : '');
-  return html`<${Hoja} baja titulo="Juicio final" pie=${html`<div class="par"><${Boton} tipo="hueco" icono="compartir" onClick=${() => compartir(texto())}>Compartir<//><${Boton} onClick=${continuar}>Seguir jugando<//></div><${Boton} tipo="texto" onClick=${termina}>Terminar la noche<//>`}><ul class="fallo">${r.gente.map(p => html`<li data-r=${p.reino}><${Moneda} p=${p}/><span><b>${p.nombre}</b> ${frase[p.reino]}</span><small>${p.hechos} hechos, ${p.tragos} tragos</small></li>`)}</ul>${r.premios.length > 0 && html`<dl class="premios">${r.premios.map(([t, l]) => html`<div><dt>${t}</dt><dd>${l.join(' y ')}</dd></div>`)}</dl>`}<p class="nota">Antes de irse: agua, y que nadie maneje con tragos encima.</p><//>`;
+  return html`<${Hoja} baja titulo="Juicio final" pie=${html`<div class="par"><${Boton} tipo="hueco" icono="compartir" onClick=${() => compartir(texto())}>Compartir<//><${Boton} onClick=${continuar}>Seguir jugando<//></div><${Boton} tipo="texto" onClick=${termina}>Terminar la noche<//>`}><ul class="fallo">${r.gente.map(p => html`<li data-r=${p.reino}><${Moneda} p=${p}/><span><b>${p.nombre}</b> ${frase[p.reino]}</span><small>${p.hechos} ${p.hechos === 1 ? 'hecho' : 'hechos'}, ${p.tragos} ${p.tragos === 1 ? 'trago' : 'tragos'}</small></li>`)}</ul>${r.premios.length > 0 && html`<dl class="premios">${r.premios.map(([t, l]) => html`<div><dt>${t}</dt><dd>${l.join(' y ')}</dd></div>`)}</dl>`}<p class="nota">Antes de irse: agua, y que nadie maneje con tragos encima.</p><//>`;
 }
 async function compartir(t) { if (N) return N.compartir(t); try { if (navigator.share) return await navigator.share({ text: t }); await navigator.clipboard.writeText(t); avisar('Copiado'); } catch { /* cancelado */ } }
 
@@ -275,6 +275,8 @@ lienzo.addEventListener('pointermove', ev => { if (U.pantalla === 'parques') ret
 const suelta = ev => { if (U.pantalla === 'parques') return mesa.sube(ev); if (x0 == null) return; x0 = null; const c = U.f.carta, puede = c?.clase === 'carta' && (!c.volteada || e.ajustes.cara !== 'destino'); Math.abs(esc.tiron) > .95 && puede ? voltear() : esc.soltar(); };
 lienzo.addEventListener('pointerup', suelta); lienzo.addEventListener('pointercancel', suelta);
 abrirEscena(x => {
-  esc = x; esc.alMedir = () => pinta(); if (PG.pend) PG.insets(...PG.pend); else PG.insets(0, 0); render(html`<${App}/>`, document.getElementById('app')); esc.donde = 'portada'; esc.medir(); ir('inicio'); requestAnimationFrame(() => requestAnimationFrame(() => N?.listo()));
+  esc = x; esc.alMedir = () => pinta(); if (PG.pend) PG.insets(...PG.pend); else PG.insets(0, 0); render(html`<${App}/>`, document.getElementById('app')); esc.donde = 'portada'; esc.medir(); ir('inicio');
+  // Android deja ver la app cuando los fondos ya están, o al segundo y medio
+  Promise.race([x.fondo.listo, new Promise(k => setTimeout(k, 1500))]).then(() => { x.fondo.muestra(); requestAnimationFrame(() => requestAnimationFrame(() => N?.listo())); });
 }, () => { document.body.textContent = 'Este teléfono no pudo abrir los gráficos 3D. Actualiza «Android System WebView» en Play Store y vuelve a entrar.'; N?.listo(); });
 if (location.hash === '#prueba') window.T3 = { U, J, Q, jugada, tras, volver, get e() { return e; }, get mesa() { return mesa; }, get sala() { return sala; }, invitar, cambia, ir, comenzar, continuar, turno, sacar, especial, con, juzgar, pon };

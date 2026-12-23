@@ -98,7 +98,7 @@ class MainActivity : Activity() {
         override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse {
             val ruta = r.url.path.orEmpty().trimStart('/')
             if (r.url.host == HOST && ".." !in ruta) try {
-                val tipo = when (ruta.substringAfterLast('.')) { "html" -> "text/html"; "js" -> "text/javascript"; "css" -> "text/css"; "woff2" -> "font/woff2"; "bin" -> "application/octet-stream"; else -> "text/plain" }
+                val tipo = when (ruta.substringAfterLast('.')) { "html" -> "text/html"; "js" -> "text/javascript"; "css" -> "text/css"; "woff2" -> "font/woff2"; "webp" -> "image/webp"; "bin" -> "application/octet-stream"; else -> "text/plain" }
                 return WebResourceResponse(tipo, "utf-8", 200, "OK", mapOf("Cache-Control" to "no-cache"), assets.open("www/$ruta"))
             } catch (_: java.io.IOException) { }
             return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))

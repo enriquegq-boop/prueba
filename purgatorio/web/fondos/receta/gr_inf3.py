@@ -1,0 +1,5 @@
+from grada import *
+E = 1.15; A = capas(O + 'inf_c.exr'); B = capas(O + 'inf_l.exr'); h, w = B['Depth.Z'].shape; Y = np.linspace(-5, -24, h)[:, None]
+def bruma(c, z, a, b, k): f = paso(a, b, z)[..., None] * k; br = (np.array([.33, .030, .012]) * (1 - paso(-10, -21, Y))[..., None] + np.array([.86, .145, .024]) * paso(-10, -21, Y)[..., None] ** 1.3) * (.16 + .84 * paso(-7.5, -21.5, Y) ** 1.2)[..., None]; return c * (1 - f) + br * f
+z = np.where(B['Depth.Z'] > 1e5, 100, B['Depth.Z']) - 60; l = bruma(B['Combined'][..., :3], z, 9, 27, .46); z = np.where(A['Depth.Z'] > 1e5, 100, A['Depth.Z']) - 60; a = A['Combined'][..., 3:]; c = bruma(A['Combined'][..., :3] / np.maximum(a, 1e-3), z, 5, 22, .30) * a
+l, c = tono(l * E), tono(c / np.maximum(a, 1e-3) * E) * a; np.save(O + 'inf_l_g.npy', l.astype('f4')); np.save(O + 'inf_c_g.npy', np.dstack([c, a]).astype('f4')); guarda('inf.png', srgb(c + (1 - a) * l)); print('luz', np.percentile(l.max(2), [5, 50, 95]).round(2), np.percentile(c.max(2)[a[..., 0] > .5], [5, 50, 95]).round(2))

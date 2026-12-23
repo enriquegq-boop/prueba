@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { medida, lugar } from './parques.js'; import { CASILLA, FIGURAS, enLienzo } from './casillas.js';
-import { E, TAU, LAVA, lerp, lim, oro, lam, varios, mat4, textura, brillo, blob } from './escena.js';
+import { E, TAU, lerp, lim, oro, lam, varios, mat4, textura, forra, brillo, blob } from './escena.js'; import { LAVA, lavas } from './fondos.js';
 
 const CX = 20, PISO = .2, LADO = .47; // dónde flota, altura de las casillas y mitad de su lado
 const V = (x, y, z) => new T.Vector3(x, y, z), lienzo = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
@@ -51,7 +51,7 @@ export class Tablero {
   // ───── Construcción
   montar(v) {
     const t = v.tab, nombres = t.casas.map(c => c.nombre || v.gente.find(p => p.id === c.ids[0])?.nombre || ''), firma = JSON.stringify([t.N, t.casillas, t.casas.map(c => [c.k, c.color, c.figura]), t.fichas.map(f => f.i), nombres]);
-    this.g.visible = true; if (firma === this.firma) return; this.firma = firma; this.giro.traverse(o => { if (o.userData.propio) { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { m.map?.dispose(); m.dispose(); } } }); this.giro.clear(); this.fichas.clear(); this.jaulas.clear(); this.fuegos = [];
+    this.g.visible = true; if (firma === this.firma) return; this.firma = firma; this.giro.traverse(o => { if (o.userData.propio) { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { if (!m.map?.fija) m.map?.dispose(); m.dispose(); } } }); this.giro.clear(); this.fichas.clear(); this.jaulas.clear(); this.fuegos = [];
     this.medidas(t.N); const m = this.m; sem = 77;
     this.isla(t); this.casillas(t); this.paraiso(); if (m.E) this.braseros(); for (let k = 0; k < m.N; k++) this.calabozo(k, t.casas.findIndex(c => c.k === k), t, nombres);
     for (const f of t.fichas) { const c = t.casas.find(x => x.k === f.k), o = this.hacerFicha(c.color, c.figura); this.fichas.set(f.i, o); this.giro.add(o); }
@@ -63,10 +63,11 @@ export class Tablero {
     x.lineCap = 'round'; for (const [w, col] of [[.16, 'rgba(255,90,20,.28)'], [.05, 'rgba(255,170,70,.85)']]) { sem = 31; x.strokeStyle = col; x.lineWidth = w; for (let i = 0; i < 26; i++) { let a = ent(0, TAU), r = Rb; x.beginPath(); x.moveTo(Math.sin(a) * r * f, Math.cos(a) * r); for (let j = 0; j < 5; j++) { a += ent(-.09, .09); r -= ent(.15, .5); x.lineTo(Math.sin(a) * r * f, Math.cos(a) * r); } x.stroke(); } }
     for (let k = 0; k < m.N; k++) { x.save(); x.rotate(-k * TAU / m.N); x.fillStyle = '#2a0c0c'; x.strokeStyle = '#d9a441'; x.lineWidth = .09; x.beginPath(); x.rect(-1.56, ap - .3, 3.12, m.L + .37); x.fill(); x.stroke(); if (m.E) { x.rotate(-Math.PI / m.N); x.beginPath(); x.rect(-1.56, ap - .3, 3.12, 1.37); x.fill(); x.stroke(); } x.restore(); const j = this.carcel(k); x.fillStyle = 'rgba(10,0,2,.6)'; x.beginPath(); x.arc(j.x, j.z, this.rj + .34, 0, TAU); x.fill(); x.lineWidth = .06; x.stroke(); }
     x.lineWidth = .07; x.strokeStyle = '#d9a441'; for (const [w, q] of [[.07, .972], [.03, .945]]) { x.lineWidth = w; x.beginPath(); x.ellipse(0, 0, Ra * q, Rb * q, 0, 0, TAU); x.stroke(); }
-    const suelo = this.suya(new T.Mesh(new T.CircleGeometry(Rb, 72).rotateX(-Math.PI / 2).scale(f, 1, 1), new T.MeshLambertMaterial({ map: textura(c) }))), borde = this.suya(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(this.orilla(36), true), 96, .19, 10, true), oro.clone())), canto = this.suya(new T.Mesh(new T.CylinderGeometry(Rb, Rb - .55, 1, 60, 1, true).translate(0, -.5, 0).scale(f, 1, 1), lam('#5a2016')));
-    const gr = new T.ConeGeometry(Rb - .5, 7.5, 26, 5).rotateX(Math.PI).translate(0, -4.7, 0), p = gr.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), n = Math.sin(X * 2.1 + Y * 3.3) * Math.cos(Z * 2.7 - Y); if (Y < -1) p.setXYZ(i, X * (1 + n * .2), Y + n * .5, Z * (1 + n * .2)); } gr.scale(f, 1, 1).computeVertexNormals();
+    const roca = c => this.esc.fondo.viste(lam(c), 'roca', '#a8705c');
+    const suelo = this.suya(new T.Mesh(new T.CircleGeometry(Rb, 72).rotateX(-Math.PI / 2).scale(f, 1, 1), new T.MeshLambertMaterial({ map: textura(c) }))), borde = this.suya(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(this.orilla(36), true), 96, .19, 10, true), oro.clone())), canto = this.suya(new T.Mesh(new T.CylinderGeometry(Rb, Rb - .55, 1, 60, 1, true).translate(0, -.5, 0).scale(f, 1, 1), roca('#5a2016')));
+    forra(canto.geometry, 9, .5); const gr = new T.ConeGeometry(Rb - .5, 7.5, 26, 5).rotateX(Math.PI).translate(0, -4.7, 0), p = gr.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), n = Math.sin(X * 2.1 + Y * 3.3) * Math.cos(Z * 2.7 - Y); if (Y < -1) p.setXYZ(i, X * (1 + n * .2), Y + n * .5, Z * (1 + n * .2)); } gr.scale(f, 1, 1).computeVertexNormals();
     const picos = []; for (let i = 0; i < 54; i++) { const a = i / 54 * TAU + ent(-.05, .05), r = ent(Rb * .7, Rb - .7), l = ent(1, 3.2); picos.push(mat4(Math.sin(a) * r * f, -.8 - l / 2, Math.cos(a) * r, ent(.28, .62), l, ent(.28, .62), Math.PI, 0, 0)); }
-    this.giro.add(suelo, borde, canto, this.suya(new T.Mesh(gr, lam('#43140f'))), this.suya(varios(new T.ConeGeometry(1, 1, 5), lam('#5b2016'), picos)));
+    this.giro.add(suelo, borde, canto, this.suya(new T.Mesh(forra(gr, 5, 1.6), roca('#43140f'))), this.suya(varios(forra(new T.ConeGeometry(1, 1, 7), .5, .6), roca('#5b2016'), picos)));
   }
   casillas(t) {
     const m = this.m, claves = [...new Set(t.casillas.filter(x => x !== 'salida'))], celdas = new Map(), l = 256, q = Math.ceil(Math.sqrt(claves.length + 2 * m.N)), [c, x] = lienzo(l * q), de = k => t.casas.find(q => q.k === k)?.color || '#5b3a2c';
@@ -88,9 +89,15 @@ export class Tablero {
     const { rc } = this, n = this.m.E ? 2 * this.m.N : this.m.N, r = rc / Math.cos(Math.PI / n), capa = (f, y, h, mat) => { const o = this.suya(new T.Mesh(new T.CylinderGeometry(r * f, r * f * 1.02, h, n).rotateY(Math.PI / n), mat)); o.position.y = y; return o; };
     const [c, x] = lienzo(512); x.translate(256, 256); const g = x.createRadialGradient(0, 0, 20, 0, 0, 256); g.addColorStop(0, '#fffdf2'); g.addColorStop(.55, '#ffe9ad'); g.addColorStop(1, '#efb94a'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 256, 0, TAU); x.fill(); x.fillStyle = 'rgba(214,140,34,.55)'; for (let i = 0; i < 24; i++) { x.save(); x.rotate(i * TAU / 24); x.beginPath(); x.moveTo(-9, -96); x.lineTo(0, i % 2 ? -168 : -224); x.lineTo(9, -96); x.fill(); x.restore(); } x.strokeStyle = '#c98a22'; x.lineWidth = 7; for (const q of [84, 238]) { x.beginPath(); x.arc(0, 0, q, 0, TAU); x.stroke(); }
     const sol = this.suya(new T.Mesh(new T.CircleGeometry(rc * .93, 48).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: textura(c) }))); sol.position.y = this.alto; this.sol = sol;
-    const bolas = []; for (let k = 0; k < n; k++) { const a = (k + .5) * TAU / n, q = r * .98; for (const [d, s, y] of [[0, .4, .32], [.36, .29, .26], [-.36, .29, .26]]) bolas.push(mat4(Math.sin(a) * q + Math.cos(a) * d, y, Math.cos(a) * q - Math.sin(a) * d, s, s * .8, s)); }
+    // Nubes de la foto alrededor de la meta
+    const copos = [[], []]; for (let k = 0; k < n; k++) { const a = (k + .5) * TAU / n, q = r * .99; for (const d of [-.3, .3]) copos[(d > 0) ^ (k & 1)].push(Math.sin(a) * q + Math.cos(a) * d, .5 + d * .2, Math.cos(a) * q - Math.sin(a) * d); }
+    const copo = copos.map((l, i) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(l, 3)); const m = new T.PointsMaterial({ size: i ? 4.5 : 3.7, transparent: true, depthWrite: false, visible: false }); this.esc.fondo.viste(m, 'copo'); const o = this.suya(new T.Points(g, m)); o.frustumCulled = false; o.renderOrder = 2; return o; });
     const [h, y] = lienzo(4, 128), gr = y.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,236,170,0)'); gr.addColorStop(1, 'rgba(255,236,170,1)'); y.fillStyle = gr; y.fillRect(0, 0, 4, 128); this.haz = this.suya(new T.Mesh(new T.CylinderGeometry(rc * 1.05, rc * .82, 9, 40, 1, true).translate(0, 4.5, 0), new T.MeshBasicMaterial({ map: textura(h), transparent: true, opacity: .14, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }))); this.haz.position.y = this.alto;
-    this.giro.add(capa(1, .12, .28, lam('#c98a22')), capa(.965, .36, .26, lam('#fff3d2', { emissive: '#6b4a12', emissiveIntensity: .35 })), sol, this.haz, this.suya(varios(new T.IcosahedronGeometry(1, 2), lam('#ffffff', { flatShading: false, emissive: '#c9d9e6', emissiveIntensity: .5 }), bolas)));
+    this.haz.material.onBeforeCompile = q => { // la luz se desvanece hacia los lados, sin borde de tubo
+      q.vertexShader = 'varying vec3 vN, vO;\n' + q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvN = normalMatrix * normal; vO = mvPosition.xyz;');
+      q.fragmentShader = 'varying vec3 vN, vO;\n' + q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat ca = dot(normalize(vN), normalize(vO)); diffuseColor.a *= ca * ca * 1.25;');
+    };
+    this.giro.add(capa(1, .12, .28, lam('#c98a22')), capa(.965, .36, .26, lam('#fff3d2', { emissive: '#6b4a12', emissiveIntensity: .35 })), sol, this.haz, ...copo);
   }
   /** Con dos o tres brazos queda mucha roca libre: ahí arden unos braseros. */
   braseros() {
@@ -100,7 +107,7 @@ export class Tablero {
   }
   calabozo(k, i, t, nombres) {
     const c = this.carcel(k), g = new T.Group(), r = this.rj; g.position.set(c.x, 0, c.z); g.rotation.y = c.a; this.giro.add(g); const usada = i >= 0, color = usada ? t.casas[i].color : '#4a2a20';
-    const fondo = this.suya(new T.Mesh(new T.CircleGeometry(r, 40).rotateX(-Math.PI / 2), usada ? new T.ShaderMaterial({ vertexShader: VERTJ.replace('position.xy', 'position.xz'), fragmentShader: LAVA, uniforms: { t: this.lava, o: { value: new T.Vector2(k * 7, k * 3) } } }) : lam('#1a0708'))); fondo.position.y = .04;
+    const fondo = this.suya(new T.Mesh(new T.CircleGeometry(r, 40).rotateX(-Math.PI / 2), usada ? new T.ShaderMaterial({ vertexShader: VERTJ.replace('position.xy', 'position.xz'), fragmentShader: LAVA, uniforms: { ...lavas, t: this.lava, o: { value: new T.Vector2(k * 7, k * 3) } } }) : lam('#1a0708'))); fondo.position.y = .04;
     const aro = this.suya(new T.Mesh(new T.TorusGeometry(r + .1, .15, 10, 48).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color, roughness: .35, metalness: .1, emissive: color, emissiveIntensity: usada ? .25 : 0 }))); aro.position.y = .1; g.add(fondo, aro); if (!usada) return;
     const jaula = new T.Group(), n = Math.round(4 + r * 6), h = 1.55; jaula.add(this.suya(varios(new T.CylinderGeometry(.04, .05, h, 6), oro.clone(), Array.from({ length: n }, (_, j) => mat4(Math.sin(j / n * TAU) * r * .96, h / 2, Math.cos(j / n * TAU) * r * .96, 1)))), this.suya(new T.Mesh(new T.TorusGeometry(r * .96, .065, 8, 40).rotateX(Math.PI / 2).translate(0, h, 0), oro.clone()))); g.add(jaula);
     const [e, x] = lienzo(512, 128); let txt = nombres[i], q = 78; x.textAlign = 'center'; x.textBaseline = 'middle'; do x.font = `700 ${q -= 2}px Grenze`; while (x.measureText(txt).width > 420 && q > 44); while (x.measureText(txt).width > 420) txt = txt.slice(0, -2) + '…'; const w = x.measureText(txt).width + 64; x.fillStyle = color; x.strokeStyle = '#ffe3a0'; x.lineWidth = 6; x.beginPath(); x.moveTo(256 - w / 2 + 50, 14); x.arc(256 + w / 2 - 50, 64, 50, -Math.PI / 2, Math.PI / 2); x.arc(256 - w / 2 + 50, 64, 50, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#fff8e8'; x.fillText(txt, 256, 68);
